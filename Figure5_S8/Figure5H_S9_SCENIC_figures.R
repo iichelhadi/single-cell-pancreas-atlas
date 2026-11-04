@@ -1,11 +1,13 @@
 ################################################################################
 # Project: scRNA beta cell atlas - Figure 5H SCENIC figures
-# File: Figure5H_SCENIC_figures.R
+# File: Figure5H_S9_SCENIC_figures.R
 # Author: Elhadi Iich
 #
 # Description:
-#   Generates the revised Figure 5H heatmap, supplementary donor-level
-#   regulon boxplots, and SCENIC robustness table from saved analysis outputs.
+#   From saved analysis outputs, generates:
+#     - Figure S9: donor-level regulon boxplots with BH-adjusted mixed-model P
+#     - Figure 5H: heatmap of robust donor-level regulon activity
+#     - SCENIC regulon robustness table
 ################################################################################
 
 
@@ -22,21 +24,21 @@ suppressPackageStartupMessages({
 })
 
 
-fig5h_donor_data <- read_tsv("Figure5H_regulon_donor_data.tsv",
+fig5h_donor_data <- read_tsv("/data/scratch/gmsv2524/revision/Figure5_S8/Figure5H_regulon_donor_data.tsv",
                              show_col_types = FALSE)
 
-pairwise_results <- read_tsv("Figure5H_pairwise_mixed_model.tsv",
+pairwise_results <- read_tsv("/data/scratch/gmsv2524/revision/Figure5_S8/Figure5H_pairwise_mixed_model.tsv",
                              show_col_types = FALSE)
 
-robustness_summary <- read_tsv("Figure5H_regulon_robustness_summary.tsv",
+robustness_summary <- read_tsv("/data/scratch/gmsv2524/revision/Figure5_S8/Figure5H_regulon_robustness_summary.tsv",
                                show_col_types = FALSE)
 
-sig70_threshold_check <- read_tsv("Figure5H_sig70_regulons_across_thresholds.tsv",
+sig70_threshold_check <- read_tsv("/data/scratch/gmsv2524/revision/Figure5_S8/Figure5H_sig70_regulons_across_thresholds.tsv",
                                   show_col_types = FALSE)
 
 
 ################################################################################
-### Supplementary figure: donor-level regulon activity
+### Figure S9: donor-level activity of the 10 robust Figure 5H regulons
 ################################################################################
 
 plot_data <- fig5h_donor_data %>%
@@ -48,19 +50,18 @@ plot_data <- fig5h_donor_data %>%
                                      "Lineage2_2"))
   )
 
-sig_pairs <- pairwise_results %>%
-  dplyr::filter(p_adj < 0.05) %>%
+# All three pairwise contrasts per regulon, labelled with the BH-adjusted
+# P value from the donor-level mixed model (Figure5H_pairwise_mixed_model.tsv;
+# mean_auc ~ LineageGroup + (1 | donor_id), BH across all regulons x contrasts)
+pair_labels <- pairwise_results %>%
   dplyr::mutate(
     regulon = gsub("\\(\\+\\)", "", regulon),
     group1 = sub(" - .*", "", contrast),
     group2 = sub(".* - ", "", contrast),
-    p_label = dplyr::case_when(p_adj < 0.001 ~ "***",
-                               p_adj < 0.01  ~ "**",
-                               p_adj < 0.05  ~ "*",
-                               TRUE ~ "ns")
+    p_label = ifelse(p_adj < 1e-4, "< 1e-04", formatC(signif(p_adj, 2), format = "fg", digits = 2))
   )
 
-# calculate annotation heights separately for each regulon
+# annotation heights per regulon (fixed bracket order: 2_1-Shared, 2_1-2_2, Shared-2_2)
 y_positions <- plot_data %>%
   dplyr::group_by(regulon) %>%
   dplyr::summarise(
@@ -70,13 +71,13 @@ y_positions <- plot_data %>%
     .groups = "drop"
   )
 
-sig_pairs <- sig_pairs %>%
-  dplyr::left_join(y_positions,
-                   by = "regulon") %>%
-  dplyr::group_by(regulon) %>%
-  dplyr::arrange(p_adj, .by_group = TRUE) %>%
-  dplyr::mutate(y.position = ymax + (0.08 + 0.10 * (dplyr::row_number() - 1)) * yrange) %>%
-  dplyr::ungroup()
+pair_labels <- pair_labels %>%
+  dplyr::left_join(y_positions, by = "regulon") %>%
+  dplyr::mutate(
+    bracket = match(paste(group1, group2),
+                    c("Lineage2_1 Shared", "Lineage2_1 Lineage2_2", "Shared Lineage2_2")),
+    y.position = ymax + (0.08 + 0.12 * (bracket - 1)) * yrange
+  )
 
 p_fig5h_stats <- ggplot(plot_data,
                         aes(x = LineageGroup,
@@ -91,7 +92,7 @@ p_fig5h_stats <- ggplot(plot_data,
              scales = "free_y",
              ncol = 4) +
   ggpubr::stat_pvalue_manual(
-    sig_pairs,
+    pair_labels,
     label = "p_label",
     xmin = "group1",
     xmax = "group2",
@@ -100,19 +101,27 @@ p_fig5h_stats <- ggplot(plot_data,
     bracket.size = 0.35,
     size = 3
   ) +
-  scale_y_continuous(expand = expansion(mult = c(0.05, 0.30))) +
+  scale_y_continuous(expand = expansion(mult = c(0.05, 0.15))) +
+  scale_fill_manual(values = c("Lineage2_1" = "#00B0F6",
+                               "Shared" = "#9590FF",
+                               "Lineage2_2" = "#E76BF3")) +
   labs(x = NULL,
        y = "Mean regulon AUC per donor") +
   theme_classic() +
   theme(
     strip.background = element_blank(),
     strip.text = element_text(face = "bold"),
-    axis.text.x = element_text(angle = 45,
-                               hjust = 1),
-    legend.position = "none"
+    axis.title.y = element_text(face = "bold", size = 14),
+    axis.text.y = element_text(face = "bold", size = 14),
+    axis.text.x = element_text(face = "bold", size = 14,
+                               angle = 45, hjust = 1, vjust = 1),
+    legend.title = element_text(face = "bold", size = 14),
+    legend.text = element_text(face = "bold", size = 14)
   )
 
 p_fig5h_stats
+
+ggsave("FigureS9_donor_regulon_activity.pdf", p_fig5h_stats, width = 11, height = 9)
 
 
 ################################################################################
@@ -290,6 +299,3 @@ readr::write_tsv(heatmap_source_data,
                  "Figure5H_heatmap_source_data.tsv")
 
 cat("\nFigure 5H complete.\n")
-
-
-
