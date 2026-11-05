@@ -10,9 +10,6 @@
 # raw RNA counts of all cells from one study, condition and cluster are summed.
 # The number of cells in each pseudobulk sample is stored in coldata$counts.
 #
-# Run after 02-04 from the directory holding the lineage objects; the
-# Figure* output folders are created there if absent.
-#
 # Inputs:
 #   Lin1.beta.reintegrated.rds, lin2.beta.reintegrated.rds,
 #   lin3.beta.reintegrated.rds
@@ -40,12 +37,12 @@ set.seed(123)
 ################################################################################
 
 comparisons <- data.frame(
-  object = c('Lin1.beta.reintegrated.rds',
-             'lin2.beta.reintegrated.rds',
-             'lin2.beta.reintegrated.rds',
-             'lin2.beta.reintegrated.rds',
-             'lin2.beta.reintegrated.rds',
-             'lin3.beta.reintegrated.rds'),
+  object = c('/data/scratch/gmsv2524/revision/Figure3_S5/Lin1.beta.reintegrated.rds',
+             '/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds',
+             '/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds',
+             '/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds',
+             '/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds',
+             '/data/scratch/gmsv2524/revision/Figure6_S10/lin3.beta.reintegrated.rds'),
   cluster_a = c('3', '2', '3', '2', '3', '2'),
   cluster_b = c('4', '5', '4', '3', '5', '3'),
   out_name  = c('beta_C3_v_C4',
@@ -61,36 +58,37 @@ comparisons <- data.frame(
 current_object <- ''
 
 for (i in seq_len(nrow(comparisons))) {
-
+  
   comp <- comparisons[i, ]
   print(paste('########################', comp$out_dir, comp$out_name, '########################'))
   dir.create(comp$out_dir, showWarnings = FALSE)
-
+  
   if (comp$object != current_object) {
     lineage_obj <- readRDS(comp$object)
+    if (!"study" %in% colnames(lineage_obj@meta.data)) lineage_obj$study <- lineage_obj$Study
     current_object <- comp$object
     print(table(lineage_obj$monocle_clusters2))
   }
-
+  
   data.integrated <-
     subset(lineage_obj,
            subset = monocle_clusters2 %in% c(comp$cluster_a, comp$cluster_b))
   print(dim(data.integrated))
-
+  
   ##############################################################################
   ### Generate pseudobulk
   ##############################################################################
-
+  
   data.integrated@meta.data$pseudobulk <-
     paste0(data.integrated@meta.data$study, '_',
            data.integrated@meta.data$Condition, '_',
            data.integrated@meta.data$monocle_clusters2)
-
+  
   meta_counts <-
     as.data.frame(t(t(table(
       data.integrated@meta.data$pseudobulk
     ))))
-
+  
   pseudobulk <- AggregateExpression(data.integrated,
                                     return.seurat = F,
                                     slot = 'counts',
@@ -98,29 +96,27 @@ for (i in seq_len(nrow(comparisons))) {
                                     group.by = c('study',
                                                  'Condition',
                                                  'monocle_clusters2'))
-
+  
   cts <- as.data.frame(pseudobulk$RNA)
   print(dim(cts))
-
+  
   coldata <-
     data.frame(
       study = str_split_fixed(colnames(cts), '_', n = 3)[, 1],
       Condition = str_split_fixed(colnames(cts), '_', n = 3)[, 2],
       monocle_clusters2 = str_split_fixed(colnames(cts), '_', n = 3)[, 3])
-
+  
   rownames(coldata) <- colnames(cts)
-
+  
   #! check that cell counts are attached to the matching pseudobulk sample
   stopifnot(identical(as.character(meta_counts$Var1), colnames(cts)))
   coldata <- cbind(coldata, counts = meta_counts$Freq)
-
+  
   #! Figure 6I reads a 'monocle_clusters' column with values 'C2'/'C3';
-  #! the original Lineage 3 script was not available, verify against the
-  #! existing beta_lin3_T2D_pseudobulk_coldata.tsv
   if (comp$out_name == 'beta_lin3_T2D') {
     coldata$monocle_clusters <- paste0('C', coldata$monocle_clusters2)
   }
-
+  
   write.table(
     cts,
     sep = '\t',
@@ -128,7 +124,7 @@ for (i in seq_len(nrow(comparisons))) {
     row.names = T,
     file.path(comp$out_dir, paste0(comp$out_name, '_pseudobulk_cts.tsv'))
   )
-
+  
   write.table(
     coldata,
     sep = '\t',
@@ -136,11 +132,22 @@ for (i in seq_len(nrow(comparisons))) {
     row.names = T,
     file.path(comp$out_dir, paste0(comp$out_name, '_pseudobulk_coldata.tsv'))
   )
-
+  
   rm(data.integrated, pseudobulk, cts, coldata, meta_counts)
   gc()
 }
 
 ################################################################################
+
+o <- "/data/scratch/gmsv2524/revision2/"
+f <- c("Figure3_S5/beta_C3_v_C4", "Figure4_S6/beta_C2_v_C5", "Figure5_S8/beta_C3_v_C4",
+       "Figure5_S8/beta_C2_v_C3", "Figure5_S8/beta_C3_v_C5", "Figure6_S10/beta_lin3_T2D")
+for (x in f) for (s in c("_pseudobulk_cts.tsv", "_pseudobulk_coldata.tsv")) {
+  old <- paste0(o, x, s)
+  if (!file.exists(old)) { cat(x, s, ": original not found\n"); next }
+  cat(x, s, ":", isTRUE(all.equal(read.delim(old, row.names = 1),
+                                  read.delim(paste0(x, s), row.names = 1))), "\n")
+}
+
 
 sessionInfo()

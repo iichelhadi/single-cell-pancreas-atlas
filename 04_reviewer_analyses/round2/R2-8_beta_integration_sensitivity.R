@@ -35,40 +35,72 @@ MIN_BATCH <- 50
 ### 1. Donor-aware SCT integration (original settings, HPAP split by donor)
 ################################################################################
 
-data <- readRDS("/data/scratch/gmsv2524/revision/Figure2_S3/Beta_T2D_raw.rds")
-if (!"Study" %in% colnames(data@meta.data)) data$Study <- data$study
+data <-
+  readRDS("/data/scratch/gmsv2524/revision/Figure2_S3/Beta_T2D_raw.rds")
+if (!"Study" %in% colnames(data@meta.data))
+  data$Study <- data$study
 
 # original study-level eligibility (> 100 cells)
 study_counts <- table(data$Study)
-data <- subset(data, cells = colnames(data)[data$Study %in% names(study_counts)[study_counts > 100]])
+data <-
+  subset(data, cells = colnames(data)[data$Study %in% names(study_counts)[study_counts > 100]])
 
 data$donor_id <- make_metadata(data)$donor_id
-data$integration_batch <- ifelse(data$Study == "HPAP", data$donor_id, data$Study)
+data$integration_batch <-
+  ifelse(data$Study == "HPAP", data$donor_id, data$Study)
 
 batch_counts <- table(data$integration_batch)
-cat("Batches:", length(batch_counts), "| excluded (<", MIN_BATCH, "cells):",
-    sum(batch_counts < MIN_BATCH), "batches,", sum(batch_counts[batch_counts < MIN_BATCH]), "cells\n")
+cat(
+  "Batches:",
+  length(batch_counts),
+  "| excluded (<",
+  MIN_BATCH,
+  "cells):",
+  sum(batch_counts < MIN_BATCH),
+  "batches,",
+  sum(batch_counts[batch_counts < MIN_BATCH]),
+  "cells\n"
+)
 print(sort(batch_counts[batch_counts < MIN_BATCH]))
 
-data <- subset(data, cells = colnames(data)[data$integration_batch %in% names(batch_counts)[batch_counts >= MIN_BATCH]])
+data <-
+  subset(data, cells = colnames(data)[data$integration_batch %in% names(batch_counts)[batch_counts >= MIN_BATCH]])
 
 data.list <- SplitObject(data, split.by = "integration_batch")
-rm(data); gc()
+rm(data)
+gc()
 
-data.list <- lapply(data.list, SCTransform,
-                    vars.to.regress = c("nCount_RNA", "nFeature_RNA", "percent.mt"),
-                    return.only.var.genes = FALSE, verbose = FALSE)
+data.list <- lapply(
+  data.list,
+  SCTransform,
+  vars.to.regress = c("nCount_RNA", "nFeature_RNA", "percent.mt"),
+  return.only.var.genes = FALSE,
+  verbose = FALSE
+)
 
 features  <- SelectIntegrationFeatures(data.list)
-data.list <- PrepSCTIntegration(object.list = data.list, anchor.features = features)
+data.list <-
+  PrepSCTIntegration(object.list = data.list, anchor.features = features)
 
-anchors <- FindIntegrationAnchors(object.list = data.list, normalization.method = "SCT",
-                                  anchor.features = features, dims = 1:30,
-                                  k.filter = NA, k.score = 30)
-rm(data.list); gc()
+anchors <-
+  FindIntegrationAnchors(
+    object.list = data.list,
+    normalization.method = "SCT",
+    anchor.features = features,
+    dims = 1:30,
+    k.filter = NA,
+    k.score = 30
+  )
+rm(data.list)
+gc()
 
-beta_da <- IntegrateData(anchorset = anchors, dims = 1:30, normalization.method = "SCT",
-                         k.weight = MIN_BATCH - 1)
+beta_da <-
+  IntegrateData(
+    anchorset = anchors,
+    dims = 1:30,
+    normalization.method = "SCT",
+    k.weight = MIN_BATCH - 1
+  )
 beta_da <- RunPCA(beta_da, verbose = FALSE)
 
 saveRDS(beta_da, "R2-8_beta_donoraware_integrated.rds")
@@ -77,13 +109,22 @@ saveRDS(beta_da, "R2-8_beta_donoraware_integrated.rds")
 ### 2. ND mixing (iLISI) before / current / donor-aware
 ################################################################################
 
-beta_cur <- readRDS("/data/scratch/gmsv2524/revision/Figure2_S3/beta.integrated.rds")
-beta_raw <- readRDS("/data/scratch/gmsv2524/revision/Figure2_S3/Beta_T2D_raw.rds")
+beta_cur <-
+  readRDS("/data/scratch/gmsv2524/revision/Figure2_S3/beta.integrated.rds")
+beta_raw <-
+  readRDS("/data/scratch/gmsv2524/revision/Figure2_S3/Beta_T2D_raw.rds")
 cells    <- intersect(colnames(beta_da), colnames(beta_cur))
 
 raw <- beta_raw[, cells]
-raw <- RunPCA(ScaleData(FindVariableFeatures(NormalizeData(raw, verbose = FALSE), verbose = FALSE),
-                        verbose = FALSE), npcs = 30, verbose = FALSE)
+raw <-
+  RunPCA(
+    ScaleData(
+      FindVariableFeatures(NormalizeData(raw, verbose = FALSE), verbose = FALSE),
+      verbose = FALSE
+    ),
+    npcs = 30,
+    verbose = FALSE
+  )
 
 emb <- list(
   Before_integration = Embeddings(raw, "pca")[cells, 1:20],
@@ -96,10 +137,16 @@ study <- beta_da$Study[cells]
 nd    <- cells[beta_da$Condition[cells] == "ND"]
 
 mixing_8 <- purrr::map_dfr(names(emb), function(e) {
-  l <- lisi::compute_lisi(emb[[e]][nd, ], data.frame(Study = study[nd], Donor = donor[nd]),
-                          c("Study", "Donor"))
-  tibble::tibble(Embedding = e, n_ND_cells = length(nd),
-                 median_iLISI_study = median(l$Study), median_iLISI_donor = median(l$Donor))
+  l <-
+    lisi::compute_lisi(emb[[e]][nd,],
+                       data.frame(Study = study[nd], Donor = donor[nd]),
+                       c("Study", "Donor"))
+  tibble::tibble(
+    Embedding = e,
+    n_ND_cells = length(nd),
+    median_iLISI_study = median(l$Study),
+    median_iLISI_donor = median(l$Donor)
+  )
 })
 print(mixing_8)
 
@@ -110,25 +157,37 @@ print(mixing_8)
 cl <- as.character(beta_cur$monocle_clusters[cells])
 
 nn_agree <- function(e) {
-  nn <- RANN::nn2(e, k = 31)$nn.idx[, -1]
-  apply(nn, 1, function(i) names(which.max(table(cl[i])))) == cl
+  nn <- RANN::nn2(e, k = 31)$nn.idx[,-1]
+  apply(nn, 1, function(i)
+    names(which.max(table(cl[i])))) == cl
 }
 
 agree_da  <- nn_agree(emb$Donor_aware)
 agree_cur <- nn_agree(emb$Current)
 
-cat("Agreement, donor-aware:", round(100 * mean(agree_da), 1),
-    "% | current (reference):", round(100 * mean(agree_cur), 1), "%\n")
+cat(
+  "Agreement, donor-aware:",
+  round(100 * mean(agree_da), 1),
+  "% | current (reference):",
+  round(100 * mean(agree_cur), 1),
+  "%\n"
+)
 
-agreement_8 <- tibble::tibble(cluster = cl, donor_aware = agree_da, current = agree_cur) %>%
+agreement_8 <-
+  tibble::tibble(cluster = cl,
+                 donor_aware = agree_da,
+                 current = agree_cur) %>%
   dplyr::group_by(cluster) %>%
-  dplyr::summarise(n_cells = dplyr::n(),
-                   pct_donor_aware = 100 * mean(donor_aware),
-                   pct_current = 100 * mean(current), .groups = "drop")
+  dplyr::summarise(
+    n_cells = dplyr::n(),
+    pct_donor_aware = 100 * mean(donor_aware),
+    pct_current = 100 * mean(current),
+    .groups = "drop"
+  )
 print(agreement_8)
 
 ########################################################
-### Check whether trajectory position, rather than the cluster label, is preserved
+### Check whether trajectory position, or the cluster label, is preserved
 # nn <- RANN::nn2(emb$Donor_aware, k = 31)$nn.idx[, -1]
 # pt <- beta_cur@meta.data[cells, c("Lineage_1", "Lineage_2", "Lineage_3")]
 # sapply(pt, function(p) {
@@ -140,4 +199,6 @@ print(agreement_8)
 ########################################################
 dir.create("revision_out", showWarnings = FALSE)
 readr::write_tsv(mixing_8,    "revision_out/R2-8_ND_beta_mixing_iLISI.tsv")
-readr::write_tsv(agreement_8, "revision_out/R2-8_donoraware_cluster_agreement.tsv")
+readr::write_tsv(agreement_8,
+                 "revision_out/R2-8_donoraware_cluster_agreement.tsv")
+

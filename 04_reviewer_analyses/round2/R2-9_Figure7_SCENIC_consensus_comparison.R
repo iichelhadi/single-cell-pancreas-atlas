@@ -17,7 +17,7 @@
 ################################################################################
 
 suppressPackageStartupMessages({
-  library(data.table)
+  # library(data.table)
   library(AUCell)
   library(SCENIC)
 })
@@ -93,6 +93,7 @@ print(edges[order(-n_runs_present, TF)])
 ################################################################################
 
 dir.create("revision_out", showWarnings = FALSE)
-fwrite(merge(important_old, hub_rank, by = "TF", all.x = TRUE),
+data.table::fwrite(merge(important_old, hub_rank, by = "TF", all.x = TRUE),
        "revision_out/R2-9_top_regulator_ranks.tsv", sep = "\t")
-fwrite(edges, "revision_out/R2-9_Figure7F_interaction_recovery.tsv", sep = "\t")
+data.table::fwrite(edges, "revision_out/R2-9_Figure7F_interaction_recovery.tsv", sep = "\t")
+

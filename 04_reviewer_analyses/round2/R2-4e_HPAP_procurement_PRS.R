@@ -259,3 +259,4 @@ readr::write_tsv(occupancy_4e,  "revision_out/R2-4e_HPAP_occupancy.tsv")
 readr::write_tsv(group_4e,      "revision_out/R2-4e_HPAP_ND_vs_T2D.tsv")
 
 capture.output(sessionInfo(), file = "revision_out/R2-4e_sessionInfo.txt")
+

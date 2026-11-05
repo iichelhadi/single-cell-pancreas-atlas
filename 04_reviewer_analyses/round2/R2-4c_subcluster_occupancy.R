@@ -224,57 +224,7 @@ p_4c <- primary_4c %>%
 p_4c
 
 ################################################################################
-### 6. Robustness heatmap (thresholds, LOSO, LODO)
-################################################################################
-
-status_from_summary <- function(s, label) {
-  s %>%
-    dplyr::mutate(
-      Analysis = label,
-      status = dplyr::case_when(
-        all_P_lt_0.05 & OR_min > 1      ~ "Sig enriched",
-        all_P_lt_0.05 & OR_max < 1      ~ "Sig depleted",
-        all_same_direction & OR_min > 1 ~ "NS enriched",
-        all_same_direction & OR_max < 1 ~ "NS depleted",
-        TRUE                            ~ "Mixed"
-      )
-    ) %>%
-    dplyr::select(lineage, subcluster, Analysis, status)
-}
-
-heat_4c <- dplyr::bind_rows(
-  threshold_results_4c %>%
-    dplyr::mutate(
-      Analysis = paste0(">=", min_cells, " cells"),
-      status = dplyr::case_when(
-        FDR < 0.05 & OR > 1 ~ "Sig enriched",
-        FDR < 0.05 & OR < 1 ~ "Sig depleted",
-        OR > 1              ~ "NS enriched",
-        TRUE                ~ "NS depleted"
-      )
-    ) %>%
-    dplyr::select(lineage, subcluster, Analysis, status),
-  status_from_summary(loso_summary_4c, "LOSO"),
-  status_from_summary(lodo_summary_4c, "LODO")
-) %>%
-  dplyr::mutate(
-    Analysis   = factor(Analysis, levels = c(">=10 cells", ">=20 cells", ">=50 cells", "LOSO", "LODO")),
-    subcluster = factor(subcluster, levels = rev(subcluster_order))
-  )
-
-p_4c_heat <- ggplot(heat_4c, aes(x = Analysis, y = subcluster, fill = status)) +
-  geom_tile(colour = "white", linewidth = 0.5) +
-  facet_grid(lineage ~ ., scales = "free_y", space = "free_y") +
-  labs(x = NULL, y = NULL, fill = "Result") +
-  theme_classic(base_size = 12) +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1),
-        strip.text.y = element_text(face = "bold", angle = 0),
-        strip.background = element_blank())
-
-p_4c_heat
-
-################################################################################
-### 7. Save
+### 6. Save (Figure R6; Table R3 = thresholds + LOSO/LODO summaries)
 ################################################################################
 
 dir.create("revision_out", showWarnings = FALSE)
@@ -283,8 +233,9 @@ readr::write_tsv(occupancy_all,        "revision_out/R2-4c_donor_subcluster_coun
 readr::write_tsv(threshold_results_4c, "revision_out/R2-4c_occupancy_thresholds.tsv")
 readr::write_tsv(loso_4c,              "revision_out/R2-4c_occupancy_LOSO.tsv")
 readr::write_tsv(lodo_4c,              "revision_out/R2-4c_occupancy_LODO.tsv")
+readr::write_tsv(loso_summary_4c,      "revision_out/R2-4c_occupancy_LOSO_summary.tsv")
+readr::write_tsv(lodo_summary_4c,      "revision_out/R2-4c_occupancy_LODO_summary.tsv")
 
 ggsave("revision_out/R2-4c_occupancy_forest.pdf",  p_4c,      width = 7, height = 7)
-ggsave("revision_out/R2-4c_robustness_heatmap.pdf", p_4c_heat, width = 7, height = 7)
 
 capture.output(sessionInfo(), file = "revision_out/R2-4c_sessionInfo.txt")

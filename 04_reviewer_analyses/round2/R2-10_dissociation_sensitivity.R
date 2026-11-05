@@ -21,7 +21,7 @@
 #   - cellInfo_slingshotBranchID.Rds                 (Figure5H_define_C3_lineage_groups.R)
 #   - pySCENIC/revision_out/scenic_consensus70.loom  (Figure 5H)
 #   - Figure5H_regulon_robustness_summary.tsv        (Figure5H_SCENIC_consensus_analysis.R)
-#   - dissociation_genes_142.txt                    (gene list used in the rebuttal)
+#   - dissociation_genes_144.txt                    (gene list used in the rebuttal)
 #   - Fig5H_pairwise_mixed_model.tsv               (Figure S9 output; reproduction check)
 #   - R2-4_donor_ids.R (+ revision_out/GSE81608.csv, GSE153855.csv, Donor_Summary_217.xlsx)
 ################################################################################
@@ -46,9 +46,9 @@ GROUPS <- c("Lineage2_1", "Shared", "Lineage2_2")
 
 # Dissociation signature: the same 142-gene list used for the rebuttal
 # (one gene per line). Stops if the list is not the expected length.
-dissociation_genes <- readLines("/data/scratch/gmsv2524/revision2/R2-10_results/dissociation_genes_142.txt")
+dissociation_genes <- readLines("/data/scratch/gmsv2524/revision2/R2-10_results/dissociation_genes_144.txt")
 dissociation_genes <- unique(trimws(dissociation_genes[dissociation_genes != ""]))
-stopifnot(length(dissociation_genes) == 142)
+stopifnot(length(dissociation_genes) == 144)
 
 ################################################################################
 ### 1. Data
@@ -69,7 +69,7 @@ targets_of <- function(reg) colnames(regulons)[!is.na(regulons[reg, ]) & regulon
 
 sig_genes <- intersect(dissociation_genes, rownames(expr))
 cat("Dissociation genes detected:", length(sig_genes), "/", length(dissociation_genes), "\n")
-# Dissociation genes detected: 139 / 142 
+# Dissociation genes detected: 141 / 144 
 stress_score <- function(cells, genes) Matrix::colMeans(expr[genes, cells, drop = FALSE])
 
 ################################################################################
@@ -212,7 +212,43 @@ regulon_results %>% dplyr::group_by(regulon, contrast) %>%
   dplyr::filter(!same_sign)
 
 ################################################################################
-### 6. Save
+### 6. Stress score across C3 lineage groups (donor level, study-adjusted)
+###    full 139-gene score; BH across the 3 contrasts
+################################################################################
+
+stress_groups <- c3 %>%
+  dplyr::group_by(Study, donor_id, LineageGroup) %>%
+  dplyr::summarise(stress = mean(stress), n_cells = dplyr::n(), .groups = "drop")
+
+stress_lineage <- pairwise(lme4::lmer(stress ~ LineageGroup + Study + (1 | donor_id),
+                                      data = stress_groups, REML = FALSE)) %>%
+  dplyr::mutate(p_BH_3 = p.adjust(p.value, method = "BH"))
+print(stress_lineage)
+
+################################################################################
+### 7. XBP1 minimum-cell sensitivity: study + stress model (m2), BH across 3 contrasts
+################################################################################
+
+xbp1_genes <- setdiff(sig_genes, c(targets_of("XBP1(+)"), "XBP1"))
+
+xbp1_d <- c3 %>%
+  dplyr::mutate(auc = as.numeric(auc_mat["XBP1(+)", cell_id]),
+                stress_reg = stress_score(cell_id, xbp1_genes)) %>%
+  dplyr::group_by(Study, donor_id, LineageGroup) %>%
+  dplyr::summarise(mean_auc = mean(auc), stress = mean(stress_reg), n_cells = dplyr::n(),
+                   .groups = "drop")
+
+xbp1_min_cells <- purrr::map_dfr(c(3, 5), function(th) {
+  d <- xbp1_d %>% dplyr::filter(n_cells >= th)
+  pairwise(lme4::lmer(mean_auc ~ LineageGroup + Study + stress + (1 | donor_id),
+                      data = d, REML = FALSE)) %>%
+    dplyr::mutate(min_cells = th, n_donors = dplyr::n_distinct(d$donor_id),
+                  n_obs = nrow(d), p_BH_3 = p.adjust(p.value, method = "BH"))
+})
+print(xbp1_min_cells)
+
+################################################################################
+### 8. Save
 ################################################################################
 
 dir.create("revision_out", showWarnings = FALSE)
@@ -221,3 +257,7 @@ readr::write_tsv(stress_by_study, "revision_out/R2-10_stress_by_study.tsv")
 readr::write_tsv(regulon_results, "revision_out/R2-10_Figure5H_regulons_stress_adjusted.tsv")
 readr::write_tsv(tibble::tibble(gene = xbp1_targets), "revision_out/R2-10_XBP1_targets.tsv")
 readr::write_tsv(fig7_corr,       "revision_out/R2-10_Figure7F_TF_target_correlation.tsv")
+readr::write_tsv(stress_lineage,  "revision_out/R2-10_stress_by_lineage_group.tsv")
+readr::write_tsv(xbp1_min_cells,  "revision_out/R2-10_XBP1_min_cell_sensitivity.tsv")
+
+
