@@ -7,6 +7,8 @@
 #   - Joint:   donor median ~ HbA1c + Age + BMI + (1 | Study)  (as suggested)
 #   - Sensitivity: >= 10 and >= 20 cells per donor, donor mean,
 #                  weighting by sqrt(n cells)
+#   - Joint model also fitted as specified by the reviewer: weighted by n cells,
+#     >= 10 cells per donor (plus sqrt(n cells) weighting)
 #
 # Inputs:
 #   - 20250805_Lin1.beta.reintegrated.rds
@@ -65,12 +67,14 @@ donor_table <- function(md, pt) {
 ### 2. Models
 ################################################################################
 
+# weighted: FALSE (none), TRUE / "sqrt" (sqrt n cells), "n" (n cells)
 fit_lmer <- function(form, dat, weighted) {
-  if (weighted) {
-    lme4::lmer(form, data = dat, weights = sqrt(n_cells), REML = FALSE)
-  } else {
-    lme4::lmer(form, data = dat, REML = FALSE)
-  }
+  dat$w <- switch(as.character(weighted),
+                  "FALSE" = rep(1, nrow(dat)),
+                  "TRUE"  = sqrt(dat$n_cells),
+                  "sqrt"  = sqrt(dat$n_cells),
+                  "n"     = dat$n_cells)
+  lme4::lmer(form, data = dat, weights = w, REML = FALSE)
 }
 
 # One trait at a time, trait scaled to SD units
@@ -94,7 +98,7 @@ run_trait_model <- function(data, trait, outcome = "median_pseudotime",
     Trait         = trait,
     Outcome       = outcome,
     Min_cells     = min_cells,
-    Weighted      = weighted,
+    Weighted      = as.character(weighted),
     N_donors      = nrow(dat),
     N_studies     = dplyr::n_distinct(dat$Study),
     Effect_per_SD = sm["trait_z", "Estimate"],
@@ -105,7 +109,7 @@ run_trait_model <- function(data, trait, outcome = "median_pseudotime",
 }
 
 # Joint model: HbA1c + Age + BMI, donors with all three traits
-run_joint_model <- function(data, min_cells = 1) {
+run_joint_model <- function(data, min_cells = 1, weighted = FALSE) {
   
   dat <- data %>%
     dplyr::filter(n_cells >= min_cells,
@@ -113,12 +117,14 @@ run_joint_model <- function(data, min_cells = 1) {
     dplyr::mutate(dplyr::across(c(Hba1c, Age, BMI), ~ as.numeric(scale(.x)),
                                 .names = "{.col}_z"))
   
-  full <- lme4::lmer(median_pseudotime ~ Hba1c_z + Age_z + BMI_z + (1 | Study),
-                     data = dat, REML = FALSE)
+  full <- fit_lmer(median_pseudotime ~ Hba1c_z + Age_z + BMI_z + (1 | Study),
+                   dat, weighted)
   
   dplyr::bind_rows(lapply(traits, function(tr) {
     
-    reduced <- update(full, as.formula(paste0(". ~ . - ", tr, "_z")))
+    reduced <- fit_lmer(as.formula(paste0("median_pseudotime ~ ",
+                                          paste0(setdiff(traits, tr), "_z", collapse = " + "),
+                                          " + (1 | Study)")), dat, weighted)
     lrt <- anova(reduced, full)
     sm  <- summary(full)$coefficients
     term <- paste0(tr, "_z")
@@ -127,7 +133,7 @@ run_joint_model <- function(data, min_cells = 1) {
       Trait         = tr,
       Outcome       = "median_pseudotime",
       Min_cells     = min_cells,
-      Weighted      = FALSE,
+      Weighted      = as.character(weighted),
       N_donors      = nrow(dat),
       N_studies     = dplyr::n_distinct(dat$Study),
       Effect_per_SD = sm[term, "Estimate"],
@@ -178,7 +184,13 @@ for (lin in names(lineages)) {
       dplyr::mutate(Analysis = "Donor median, sqrt(cell-count) weighted"),
     
     run_joint_model(dt) %>%
-      dplyr::mutate(Analysis = "Joint model (HbA1c + Age + BMI)")
+      dplyr::mutate(Analysis = "Joint model (HbA1c + Age + BMI)"),
+    
+    run_joint_model(dt, min_cells = 10, weighted = "n") %>%
+      dplyr::mutate(Analysis = "Joint model, >=10 cells, weighted by n cells (reviewer specification)"),
+    
+    run_joint_model(dt, min_cells = 10, weighted = "sqrt") %>%
+      dplyr::mutate(Analysis = "Joint model, >=10 cells, sqrt(cell-count) weighted")
     
   ) %>%
     dplyr::mutate(Lineage = lin, .before = 1)
@@ -215,11 +227,11 @@ make_trait_plot <- function(lin, trait, xlab) {
     ggplot(aes(x = .data[[trait]], y = median_pseudotime, shape = Study)) +
     geom_point(size = 2.5, alpha = 0.8) +
     scale_shape_manual(values = study_shapes, limits = names(study_shapes), drop = FALSE) +
-    annotate("text", x = -Inf, y = Inf, label = lab,
-             hjust = -0.05, vjust = 1.3, size = 3.5) +
-    labs(x = xlab, y = paste0(lin, " donor median pseudotime")) +
+    ggtitle(lab) +
+    labs(x = xlab, y = paste(lin, "median pseudotime")) +
     theme_classic(base_size = 12) +
-    theme(axis.title = element_text(face = "bold"))
+    theme(axis.title = element_text(face = "bold"),
+          plot.title = element_text(size = 10, face = "plain"))
 }
 
 library(cowplot)
@@ -241,7 +253,7 @@ legend_plot <- ggplot(
 ) +
   geom_point(size = 2.7) +
   scale_shape_manual(values = study_shapes, breaks = names(study_shapes), drop = FALSE) +
-  guides(shape = guide_legend(title = "Study", nrow = 1, byrow = TRUE)) +
+  guides(shape = guide_legend(title = "Study", nrow = 2, byrow = TRUE)) +
   theme_void() +
   theme(legend.position = "bottom")
 
@@ -265,3 +277,4 @@ readr::write_tsv(donor_tables, "revision_out/R2-4b_donor_table.tsv")
 ggsave("revision_out/R2-4b_donor_pseudotime_traits.pdf", p_4b, width = 12, height = 12)
 
 capture.output(sessionInfo(), file = "revision_out/R2-4b_sessionInfo.txt")
+

@@ -5,7 +5,8 @@
 # 1. Spearman correlations among donor age, BMI and HbA1c (all donors; adults)
 # 2. Variance inflation factors (joint model, study as fixed effect)
 # 3. Key analyses repeated in adult donors only (age >= 18 years):
-#    a. donor median pseudotime vs HbA1c / age / BMI, single-trait and joint (as 4b)
+#    a. donor median pseudotime vs HbA1c / age / BMI, single-trait and joint (as 4b),
+#       unweighted and as specified in 4b (>= 10 cells, weighted by n cells)
 #    b. donor median pseudotime, T2D vs ND (as 4a)
 #    c. Lineage 2 subcluster occupancy, T2D vs ND, >= 20 cells (as 4c)
 #
@@ -37,6 +38,7 @@ lineages <- list(
   L2 = list(file = "/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds",          pt = "Lineage_2"),
   L3 = list(file = "/data/scratch/gmsv2524/revision/Figure6_S10/20250806_lin3.beta.reintegrated.rds", pt = "Lineage3")
 )
+
 traits <- c("Hba1c", "Age", "BMI")
 ADULT_AGE <- 18
 
@@ -133,11 +135,12 @@ print(vif_4d, n = Inf)
 ################################################################################
 
 # Single trait (per SD) + (1 | Study)
-single_trait <- function(d, trait) {
+single_trait <- function(d, trait, weighted = FALSE) {
   d <- d %>% dplyr::filter(!is.na(.data[[trait]]))
   d$trait_z <- as.numeric(scale(d[[trait]]))
-  full <- lme4::lmer(median_pseudotime ~ trait_z + (1 | Study), data = d, REML = FALSE)
-  null <- lme4::lmer(median_pseudotime ~ 1 + (1 | Study), data = d, REML = FALSE)
+  d$w <- if (weighted) d$n_cells else rep(1, nrow(d))
+  full <- lme4::lmer(median_pseudotime ~ trait_z + (1 | Study), data = d, weights = w, REML = FALSE)
+  null <- lme4::lmer(median_pseudotime ~ 1 + (1 | Study), data = d, weights = w, REML = FALSE)
   sm <- summary(full)$coefficients
   tibble::tibble(Model = "Single trait", Trait = trait, N_donors = nrow(d),
                  N_studies = dplyr::n_distinct(d$Study),
@@ -148,15 +151,20 @@ single_trait <- function(d, trait) {
 }
 
 # HbA1c + Age + BMI + (1 | Study)
-joint_traits <- function(d) {
+joint_traits <- function(d, weighted = FALSE) {
   d <- d %>%
     dplyr::filter(!is.na(Hba1c), !is.na(Age), !is.na(BMI)) %>%
     dplyr::mutate(dplyr::across(c(Hba1c, Age, BMI), ~ as.numeric(scale(.x)), .names = "{.col}_z"))
-  full <- lme4::lmer(median_pseudotime ~ Hba1c_z + Age_z + BMI_z + (1 | Study), data = d, REML = FALSE)
+  d$w <- if (weighted) d$n_cells else rep(1, nrow(d))
+  full <- lme4::lmer(median_pseudotime ~ Hba1c_z + Age_z + BMI_z + (1 | Study),
+                     data = d, weights = w, REML = FALSE)
   sm <- summary(full)$coefficients
   purrr::map_dfr(traits, function(tr) {
     term <- paste0(tr, "_z")
-    reduced <- update(full, as.formula(paste0(". ~ . - ", term)))
+    reduced <- lme4::lmer(as.formula(paste0("median_pseudotime ~ ",
+                                            paste0(setdiff(traits, tr), "_z", collapse = " + "),
+                                            " + (1 | Study)")),
+                          data = d, weights = w, REML = FALSE)
     tibble::tibble(Model = "Joint", Trait = tr, N_donors = nrow(d),
                    N_studies = dplyr::n_distinct(d$Study),
                    Effect_per_SD = sm[term, "Estimate"],
@@ -183,8 +191,15 @@ t2d_shift <- function(d) {
 ################################################################################
 
 adult_traits_4d <- purrr::map_dfr(names(lineages), function(lin) {
-  d <- donor_tables %>% dplyr::filter(Lineage == lin, donor_id %in% adult_ids)
-  dplyr::bind_rows(purrr::map_dfr(traits, ~ single_trait(d, .x)), joint_traits(d)) %>%
+  d   <- donor_tables %>% dplyr::filter(Lineage == lin, donor_id %in% adult_ids)
+  d10 <- d %>% dplyr::filter(n_cells >= 10)
+  dplyr::bind_rows(
+    dplyr::bind_rows(purrr::map_dfr(traits, ~ single_trait(d, .x)), joint_traits(d)) %>%
+      dplyr::mutate(Weighting = "Unweighted"),
+    dplyr::bind_rows(purrr::map_dfr(traits, ~ single_trait(d10, .x, weighted = TRUE)),
+                     joint_traits(d10, weighted = TRUE)) %>%
+      dplyr::mutate(Weighting = ">=10 cells, weighted by n cells")
+  ) %>%
     dplyr::mutate(Lineage = lin, .before = 1)
 })
 
@@ -232,3 +247,4 @@ readr::write_tsv(adult_t2d_4d,       "revision_out/R2-4d_adult_pseudotime_T2D.ts
 readr::write_tsv(adult_occupancy_4d, "revision_out/R2-4d_adult_L2_occupancy.tsv")
 
 capture.output(sessionInfo(), file = "revision_out/R2-4d_sessionInfo.txt")
+
