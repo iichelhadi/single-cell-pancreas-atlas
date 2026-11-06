@@ -1,29 +1,34 @@
 # scRNA-seq object construction (CODE-1)
 
-This is a manifest-driven refactor of `scRNA_consolidation_part1v20.R`, **not a new analytical workflow**. The accompanying `samples.tsv` was extracted from the source and retains its **116 sample entries in the original merge order**, their exact barcode prefixes, per-sample QC expressions, PCA dimensions, and expected doublet fractions. The 116 entries are the sample objects in this particular source script, not a claim about the total number of datasets in the full atlas.
+`build_atlas.R` is a manifest-driven refactor of `scRNA_consolidation_part1v20.R`, **not a new analytical workflow**. `samples.tsv` was extracted from the source and retains its **116 sample entries in the original merge order**, with their barcode prefixes, per-sample QC expressions, PCA dimensions and expected doublet fractions. The 116 entries are the sample objects in this source script, not the total number of datasets in the atlas.
 
 ## Run
 
+Set the paths in the CONFIG block at the top of `build_atlas.R` (`data_root`, `samples_file`, `donor_meta`, `out_dir`), then:
+
 ```bash
-export SCRNA_DATA_ROOT=/path/to/data-root
-Rscript build_atlas.R samples.tsv /path/to/20231116_meta_data.txt /path/to/output
+Rscript build_atlas.R
 ```
 
-`SCRNA_DATA_ROOT` is the directory containing `scRNAseq/`. Input paths in the manifest are relative to this root. Source data and donor metadata are not included.
+`data_root` is the directory containing `scRNAseq/`; input paths in the manifest are relative to it. Source count matrices are not included.
 
-## Behavior retained
+## Steps
 
-- Read original SoupX-corrected or platform-specific count matrices, as specified per row.
-- Create Seurat objects, calculate mitochondrial/ribosomal percentages, restrict to protein-coding symbols, and apply **sample-specific** QC filters.
-- Run normalization, 2,000 variable features, regression, 50-PC PCA, sample-specific neighbor/UMAP dimensions, and DoubletFinder parameter sweep.
-- Preserve the source-specific expected doublet fractions (including non-8% values).
-- Transfer doublet classifications to the **pre-normalization** Seurat objects; merge those objects in original order with original prefixes.
-- Add metadata and save the three original RDS outputs and metadata TSV files.
+- Read SoupX-corrected 10x count matrices (except two GSE150724 runs, SRR11804776 and SRR11804777, which use the Cell Ranger filtered matrices) or platform-specific count matrices, as specified per row.
+- Create Seurat objects, calculate mitochondrial/ribosomal percentages, restrict to protein-coding genes, and apply **sample-specific** QC filters.
+- Per sample: normalization, 2,000 variable features, regression, 50-PC PCA, sample-specific neighbor/UMAP dimensions, and DoubletFinder (`doublet_status`) with the source-specific expected doublet fractions.
+- Merge the pre-normalization objects in the original order with the original prefixes, and add donor metadata.
+- Remove excluded studies, run scDblFinder on the merged object, and define `doublet_final` (Doublet if called by either method).
+
+Doublets are removed before integration in `02_integration/run_harmony.R` (`doublet_final == "Singlet"`).
+
+## Outputs (`out_dir`)
+
+- `merged_seurat_raw.rds`, `merged_seurat_raw2.rds` (with donor metadata), `meta_raw.tsv`
+- `tissue_meta.tsv`
+- `scRNA_consolidation_part1.rds`: input to classification and integration
+- `sessionInfo.txt`
 
 ## Validation limits
 
-This refactor has been statically checked against the source, **not executed on the original count matrices**. Identical numerical output is not guaranteed without testing using the original R/Seurat/DoubletFinder versions, package databases, random seeds, and donor metadata. In particular, UMAP and clustering can change across versions. The original script uses `min.genes = 200`; this refactor maps it to `min.features = 200`, the corresponding documented Seurat argument. The source `doubletFinder_v3` and `paramSweep_v3` APIs may require the historical DoubletFinder version.
-
-The source does **not** remove doublets at this stage: it retains cells and stores `doublet_status`. No `doublet_final` column is created here. That downstream decision remains outside the scope of this script.
-
-Before claiming exact equivalence, compare cell barcodes, gene order, per-sample QC pass counts, doublet labels, and merged metadata against the original outputs. The manifest is source-derived; inspect it for the intended input files on your system.
+This refactor has been statically checked against the source, **not executed on the original count matrices**. Identical output is not guaranteed without the original R/Seurat/DoubletFinder/scDblFinder versions, random seeds and donor metadata; UMAP and clustering in particular can change across versions. The source used `min.genes = 200`, mapped here to `min.features = 200`. The `doubletFinder_v3` and `paramSweep_v3` functions may require the historical DoubletFinder version.

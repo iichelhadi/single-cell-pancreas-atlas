@@ -1,12 +1,16 @@
 #!/usr/bin/env Rscript
 # Build the merged scRNA-seq atlas: per-sample QC + DoubletFinder, merge,
-# attach donor metadata, drop excluded studies.
+# attach donor metadata, drop excluded studies, scDblFinder, and combined
+# doublet call (doublet_final = Doublet by either method). Doublets are
+# removed in 02_integration/run_harmony.R (doublet_final == "Singlet").
 
 suppressPackageStartupMessages({
   library(Seurat)
   library(DoubletFinder)
   library(org.Hs.eg.db)
   library(AnnotationDbi)
+  library(scDblFinder)
+  library(BiocParallel)
 })
 
 # ---- CONFIG -----------------------------------------------------------------
