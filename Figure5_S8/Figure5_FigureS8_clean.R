@@ -83,18 +83,18 @@ plot_volcano_with_highlights <- function(df, gene_sel, xlim=NULL, max_overlaps=4
 # Section 1 — Pseudobulk DESeq2: C3 vs C4
 # =============================================================================
 cts <- read.table(
-  'beta_C3_v_C4_pseudobulk_cts.tsv',
+  '/data/scratch/gmsv2524/revision/Figure5_S8/beta_C3_v_C4_pseudobulk_cts.tsv',
   header = TRUE, sep = '\t', row.names = 1
 )
 colnames(cts) <- gsub('[.]','-', colnames(cts))
 
 coldata <- read.table(
-  'beta_C3_v_C4_pseudobulk_coldata.tsv',
+  '/data/scratch/gmsv2524/revision/Figure5_S8/beta_C3_v_C4_pseudobulk_coldata.tsv',
   header = TRUE, sep = '\t', row.names = 1
 )
 coldata$monocle_clusters2 <- paste0('C', coldata$monocle_clusters2)
 
-perc_expr <- read_tsv('Lineage2_sling_perc_expr.tsv')
+perc_expr <- read_tsv('/data/scratch/gmsv2524/revision/Figure5_S8/Lineage2_sling_perc_expr.tsv')
 colnames(perc_expr) <- c('feature_id','perc_expr')
 
 cts <- cts[rownames(cts) %in% perc_expr$feature_id[perc_expr$perc_expr >= 5],]
@@ -137,18 +137,18 @@ print(p_5A)
 # Section 2 — Pseudobulk DESeq2: C2 vs C3
 # =============================================================================
 cts <- read.table(
-  'beta_C2_v_C3_pseudobulk_cts.tsv',
+  '/data/scratch/gmsv2524/revision/Figure5_S8/beta_C2_v_C3_pseudobulk_cts.tsv',
   header = TRUE, sep = '\t', row.names = 1
 )
 colnames(cts) <- gsub('[.]','-', colnames(cts))
 
 coldata <- read.table(
-  'beta_C2_v_C3_pseudobulk_coldata.tsv',
+  '/data/scratch/gmsv2524/revision/Figure5_S8/beta_C2_v_C3_pseudobulk_coldata.tsv',
   header = TRUE, sep = '\t', row.names = 1
 )
 coldata$monocle_clusters2 <- paste0('C', coldata$monocle_clusters2)
 
-perc_expr <- read_tsv('Lineage2_sling_perc_expr.tsv')
+perc_expr <- read_tsv('/data/scratch/gmsv2524/revision/Figure5_S8/Lineage2_sling_perc_expr.tsv')
 colnames(perc_expr) <- c('feature_id','perc_expr')
 
 cts <- cts[rownames(cts) %in% perc_expr$feature_id[perc_expr$perc_expr >= 5],]
@@ -189,18 +189,18 @@ print(p_5B)
 # Section 3 — Pseudobulk DESeq2: C3 vs C5
 # =============================================================================
 cts <- read.table(
-  'beta_C3_v_C5_pseudobulk_cts.tsv',
+  '/data/scratch/gmsv2524/revision/Figure5_S8/beta_C3_v_C5_pseudobulk_cts.tsv',
   header = TRUE, sep = '\t', row.names = 1
 )
 colnames(cts) <- gsub('[.]','-', colnames(cts))
 
 coldata <- read.table(
-  'beta_C3_v_C5_pseudobulk_coldata.tsv',
+  '/data/scratch/gmsv2524/revision/Figure5_S8/beta_C3_v_C5_pseudobulk_coldata.tsv',
   header = TRUE, sep = '\t', row.names = 1
 )
 coldata$monocle_clusters2 <- paste0('C', coldata$monocle_clusters2)
 
-perc_expr <- read_tsv('Lineage2_sling_perc_expr.tsv')
+perc_expr <- read_tsv('/data/scratch/gmsv2524/revision/Figure5_S8/Lineage2_sling_perc_expr.tsv')
 colnames(perc_expr) <- c('feature_id','perc_expr')
 
 cts <- cts[rownames(cts) %in% perc_expr$feature_id[perc_expr$perc_expr >= 5],]
@@ -247,6 +247,15 @@ C3vC2 <- fig5B_source %>% dplyr::filter(change == 'DOWN')
 C3vC5 <- fig5C_source %>% dplyr::filter(change == 'DOWN')
 save(C4vC3, C3vC2, C3vC5, file = 'DEGsVsC3.RData')
 Reduce(intersect, list(C4vC3$genes, C3vC2$genes, C3vC5$genes))   # expect CDKN2A, FSTL4, IGFBP5, PRG4
+
+lengths(x)   # compare with 20 / 203 / 2534
+
+fig5D_source <- dplyr::bind_rows(
+  tibble::tibble(comparison = "C4vC3", gene = C4vC3$genes),
+  tibble::tibble(comparison = "C3vC2", gene = C3vC2$genes),
+  tibble::tibble(comparison = "C3vC5", gene = C3vC5$genes)
+)
+readr::write_tsv(fig5D_source, "Fig5D_DEG_sets.tsv")
 
 load('DEGsVsC3.RData')
 # Expecting objects: C4vC3, C3vC2, C3vC5 with $genes
@@ -764,7 +773,7 @@ trajectory_source <- trajectory_source %>%
     panel = dplyr::case_when(
       gene %in% c("IGFBP5", "FSTL4", "CDKN2A"
       ) ~ "Figure5E_and_S8B",
-         
+      
       gene %in% c(
         "PRG4", "FSTL4", "IGFBP5", "CDKN2A"
       ) ~ "Figure5E",
@@ -783,53 +792,53 @@ trajectory_source <- trajectory_source %>%
         "SLC30A8", "GAD2", "NEUROD1", "MAFA",
         "ABCC8", "DNAJC15", "PCSK1", "LMO1"
       ) ~ "FigureS8C"
-     
-  )
-
-
-readr::write_tsv(
-  trajectory_source,
-  file.path(
-    source_dir,
-    "Fig5E_S8A_C_pseudotime_expression.tsv.gz"
-  )
-)
-
-###############################################################################
-# SOURCE DATA COLLECTION — revised Figure 5H SCENIC analysis
-###############################################################################
-
-source_dir <- "../SourceData/Figure5_S8"
-dir.create(source_dir, recursive = TRUE, showWarnings = FALSE)
-
-scenic_source_files <- c(
-  "Figure5H_regulon_donor_data.tsv",
-  "Figure5H_pairwise_mixed_model.tsv",
-  "Figure5H_heatmap_source_data.tsv",
-  "Figure5H_regulon_threshold_sensitivity.tsv",
-  "Figure5H_regulon_robustness_summary.tsv",
-  "Figure5H_sig70_regulons_across_thresholds.tsv",
-  "Table_S16_SCENIC_regulon_robustness.tsv"
-)
-
-for (f in scenic_source_files) {
-  
-  if (file.exists(f)) {
-    
-    file.copy(
-      f,
-      file.path(source_dir, f),
-      overwrite = TRUE
+      
     )
     
-  } else {
     
-    warning("Missing SCENIC source-data file: ", f)
+    readr::write_tsv(
+      trajectory_source,
+      file.path(
+        source_dir,
+        "Fig5E_S8A_C_pseudotime_expression.tsv.gz"
+      )
+    )
     
-  }
-}
-
-###############################################################################
-# sessionInfo()
-###############################################################################
-
+    ###############################################################################
+    # SOURCE DATA COLLECTION — revised Figure 5H SCENIC analysis
+    ###############################################################################
+    
+    source_dir <- "../SourceData/Figure5_S8"
+    dir.create(source_dir, recursive = TRUE, showWarnings = FALSE)
+    
+    scenic_source_files <- c(
+      "Figure5H_regulon_donor_data.tsv",
+      "Figure5H_pairwise_mixed_model.tsv",
+      "Figure5H_heatmap_source_data.tsv",
+      "Figure5H_regulon_threshold_sensitivity.tsv",
+      "Figure5H_regulon_robustness_summary.tsv",
+      "Figure5H_sig70_regulons_across_thresholds.tsv",
+      "Table_S16_SCENIC_regulon_robustness.tsv"
+    )
+    
+    for (f in scenic_source_files) {
+      
+      if (file.exists(f)) {
+        
+        file.copy(
+          f,
+          file.path(source_dir, f),
+          overwrite = TRUE
+        )
+        
+      } else {
+        
+        warning("Missing SCENIC source-data file: ", f)
+        
+      }
+    }
+    
+    ###############################################################################
+    # sessionInfo()
+    ###############################################################################
+    

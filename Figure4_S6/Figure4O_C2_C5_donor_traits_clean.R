@@ -14,294 +14,74 @@ suppressPackageStartupMessages({
 dir.create("revision_out", showWarnings = FALSE)
 
 ################################################################################
-# Load Lineage 2 object
+# Lineage 2 metadata with harmonized donor IDs (same helper as R2-4a-e, R2-7, CODE-3)
+#   - GSE81608 / GSE153855: annotated donor / BioSample from SRA run tables
+#   - GSE148073 / GSE150724 / GSE84133: technical runs merged to one donor
+#   - EMTAB5061 / GSE86469 / GSE81547: donor metadata signature within Study
+#   - HPAP: age / BMI / HbA1c completed from the PANC-DB donor summary (R2-6)
 ################################################################################
 
-lin2_obj <- readRDS(
-  "lin2.beta.reintegrated.rds"
-)
+source("R2-4_donor_ids.R")   # make_metadata()
 
+lin2_obj <- readRDS("/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds")
 
-################################################################################
-# Extract current cell metadata
-################################################################################
-
-metadata <- lin2_obj@meta.data %>%
-  tibble::rownames_to_column("cell_id") %>%
+metadata <- make_metadata(lin2_obj) %>%
   dplyr::transmute(
-    cell_id,
-    orig.ident = as.character(orig.ident),
-    sample_name = as.character(sample_name),
-    Study = as.character(Study),
-    cluster = as.character(monocle_clusters2),
-    Age = as.numeric(Age),
-    BMI = as.numeric(BMI),
-    Hba1c = as.numeric(Hba1c),
-    Gender = as.character(Gender),
+    cell_id, donor_id, orig.ident, Study,
+    cluster   = as.character(monocle_clusters2),
+    Age, BMI, Hba1c,
+    Gender    = as.character(Gender),
     Ethnicity = as.character(Ethnicity),
-    Condition = as.character(Condition)
+    Condition,
+    donor_id_source = dplyr::if_else(grepl("::metadata::", donor_id),
+                                     "metadata-defined group", "donor identifier")
   )
 
 ################################################################################
-# Exclude studies without verifiable biological donor IDs (Figure 4O only)
+# Exclude studies without verifiable biological donor IDs
 ################################################################################
 
 excluded_studies <- c("GSE98887", "GSE124742")
 
 excluded_cell_counts <- metadata %>%
-  dplyr::filter(Study %in% excluded_studies |
-                  orig.ident %in% excluded_studies) %>%
-  dplyr::count(Study, orig.ident, name = "n_cells_excluded")
+  dplyr::filter(Study %in% excluded_studies) %>%
+  dplyr::count(Study, name = "n_cells_excluded")
 
 message("Figure 4O: excluding ", sum(excluded_cell_counts$n_cells_excluded),
         " cells lacking verified donor IDs.")
 print(excluded_cell_counts)
 
-metadata <- metadata %>%
-  dplyr::filter(!Study %in% excluded_studies,
-                !orig.ident %in% excluded_studies)
+metadata <- metadata %>% dplyr::filter(!Study %in% excluded_studies)
+stopifnot(nrow(metadata) > 0, !any(metadata$Study %in% excluded_studies))
 
-stopifnot(
-  nrow(metadata) > 0,
-  !any(metadata$Study %in% excluded_studies),
-  !any(metadata$orig.ident %in% excluded_studies)
-)
-
-readr::write_tsv(
-  excluded_cell_counts,
-  "revision_out/C2_C5_excluded_study_cell_counts.tsv"
-)
+readr::write_tsv(excluded_cell_counts,
+                 "revision_out/C2_C5_excluded_study_cell_counts.tsv")
 
 ################################################################################
-# Read source annotation mappings
-################################################################################
-
-ann81608 <- readr::read_csv(
-  "./revision_out/GSE81608.csv",
-  show_col_types = FALSE
-) %>%
-  dplyr::transmute(
-    sample_name = as.character(Run),
-    annotated_donor = as.character(donor_id)
-  ) %>%
-  dplyr::filter(
-    !is.na(sample_name),
-    sample_name != "",
-    !is.na(annotated_donor),
-    annotated_donor != ""
-  ) %>%
-  dplyr::distinct()
-
-ann153855 <- readr::read_csv(
-  "./revision_out/GSE153855.csv",
-  show_col_types = FALSE
-) %>%
-  dplyr::transmute(
-    sample_name = as.character(Run),
-    annotated_biosample = as.character(BioSample)
-  ) %>%
-  dplyr::filter(
-    !is.na(sample_name),
-    sample_name != "",
-    !is.na(annotated_biosample),
-    annotated_biosample != ""
-  ) %>%
-  dplyr::distinct()
-
-################################################################################
-# Verify that each Run has only one source identifier
-################################################################################
-
-conflict81608 <- ann81608 %>%
-  dplyr::count(sample_name, name = "n_mappings") %>%
-  dplyr::filter(n_mappings > 1)
-
-conflict153855 <- ann153855 %>%
-  dplyr::count(sample_name, name = "n_mappings") %>%
-  dplyr::filter(n_mappings > 1)
-
-
-################################################################################
-# Join source identifiers to current cells
-################################################################################
-
-metadata <- metadata %>%
-  dplyr::left_join(
-    ann81608,
-    by = "sample_name"
-  ) %>%
-  dplyr::left_join(
-    ann153855,
-    by = "sample_name"
-  )
-
-################################################################################
-# Verify annotation joins
-################################################################################
-
-join_check <- metadata %>%
-  dplyr::filter(
-    orig.ident %in% c("GSE81608", "GSE153855")
-  ) %>%
-  dplyr::group_by(orig.ident) %>%
-  dplyr::summarise(
-    n_cells = dplyr::n(),
-    
-    n_matched = dplyr::case_when(
-      dplyr::first(orig.ident) == "GSE81608" ~
-        sum(!is.na(annotated_donor)),
-      
-      dplyr::first(orig.ident) == "GSE153855" ~
-        sum(!is.na(annotated_biosample))
-    ),
-    
-    n_identifiers = dplyr::case_when(
-      dplyr::first(orig.ident) == "GSE81608" ~
-        dplyr::n_distinct(annotated_donor, na.rm = TRUE),
-      
-      dplyr::first(orig.ident) == "GSE153855" ~
-        dplyr::n_distinct(annotated_biosample, na.rm = TRUE)
-    ),
-    
-    .groups = "drop"
-  )
-
-
-
-################################################################################
-# Construct fallback metadata signatures
-################################################################################
-
-#! CODE-4: same five studies as Figure2I_S3F_HbA1c_donor_analysis_clean.R,
-#! matched on Study (orig.ident is study-level for some of these datasets)
-fallback_studies <- c(
-  "GSE98887",
-  "GSE124742",
-  "EMTAB5061",
-  "GSE86469",
-  "GSE81547"
-)
-
-## Cells from metadata-signature studies remaining after the exclusion above
-print(table(metadata$Study[metadata$Study %in% fallback_studies]))
-
-signature_value <- function(x) {
-  x <- as.character(x)
-  x[is.na(x) | x == ""] <- "NA"
-  x
-}
-
-metadata <- metadata %>%
-  dplyr::mutate(
-    age_id = signature_value(Age),
-    bmi_id = signature_value(BMI),
-    hba1c_id = signature_value(Hba1c),
-    gender_id = signature_value(Gender),
-    ethnicity_id = signature_value(Ethnicity),
-    condition_id = signature_value(Condition),
-    
-    donor_signature = paste(
-      age_id,
-      bmi_id,
-      hba1c_id,
-      gender_id,
-      ethnicity_id,
-      condition_id,
-      sep = "|"
-    )
-  )
-
-################################################################################
-# Create final harmonized donor ID
-################################################################################
-
-metadata <- metadata %>%
-  dplyr::mutate(
-    donor_id = dplyr::case_when(
-      
-            orig.ident == "GSE81608" ~ paste0(
-        "GSE81608::",
-        annotated_donor
-      ),
-      
-            orig.ident == "GSE153855" ~ paste0(
-        "GSE153855::",
-        annotated_biosample
-      ),
-      
-            Study %in% fallback_studies ~ paste0(
-        Study,
-        "::metadata::",
-        donor_signature
-      ),
-      
-            TRUE ~ paste0(
-        Study,
-        "::",
-        orig.ident
-      )
-    ),
-    
-    donor_id_source = dplyr::case_when(
-      orig.ident == "GSE81608" ~
-        "annotated donor ID",
-      
-      orig.ident == "GSE153855" ~
-        "annotated BioSample",
-      
-      orig.ident %in% fallback_studies ~
-        "metadata-defined group",
-      
-      TRUE ~
-        "existing donor/sample identifier"
-    )
-  )
-
-
-################################################################################
-# Inspect final donor counts
+# Inspect donor counts and metadata consistency within donor IDs
 ################################################################################
 
 donor_counts_by_study <- metadata %>%
-  dplyr::group_by(
-    Study,
-    orig.ident,
-    donor_id_source
-  ) %>%
-  dplyr::summarise(
-    n_cells = dplyr::n(),
-    n_donor_groups = dplyr::n_distinct(donor_id),
-    .groups = "drop"
-  ) %>%
-  dplyr::arrange(Study, orig.ident)
-
-
-################################################################################
-# Verify metadata consistency within final donor IDs
-################################################################################
+  dplyr::group_by(Study, donor_id_source) %>%
+  dplyr::summarise(n_cells = dplyr::n(),
+                   n_donors = dplyr::n_distinct(donor_id),
+                   .groups = "drop")
+print(donor_counts_by_study, n = Inf)
 
 metadata_inconsistency <- metadata %>%
   dplyr::group_by(donor_id) %>%
   dplyr::summarise(
-    n_studies = dplyr::n_distinct(Study, na.rm = TRUE),
-    n_age = dplyr::n_distinct(Age, na.rm = TRUE),
-    n_BMI = dplyr::n_distinct(BMI, na.rm = TRUE),
-    n_HbA1c = dplyr::n_distinct(Hba1c, na.rm = TRUE),
-    n_Gender = dplyr::n_distinct(Gender, na.rm = TRUE),
+    n_age       = dplyr::n_distinct(Age, na.rm = TRUE),
+    n_BMI       = dplyr::n_distinct(BMI, na.rm = TRUE),
+    n_HbA1c     = dplyr::n_distinct(Hba1c, na.rm = TRUE),
+    n_Gender    = dplyr::n_distinct(Gender, na.rm = TRUE),
     n_Ethnicity = dplyr::n_distinct(Ethnicity, na.rm = TRUE),
     n_Condition = dplyr::n_distinct(Condition, na.rm = TRUE),
     .groups = "drop"
   ) %>%
-  dplyr::filter(
-    n_studies > 1 |
-      n_age > 1 |
-      n_BMI > 1 |
-      n_HbA1c > 1 |
-      n_Gender > 1 |
-      n_Ethnicity > 1 |
-      n_Condition > 1
-  )
-
+  dplyr::filter(dplyr::if_any(-donor_id, ~ .x > 1))
+cat("Donor IDs with inconsistent metadata:", nrow(metadata_inconsistency), "\n")
+print(metadata_inconsistency)
 
 
 ################################################################################
@@ -555,10 +335,6 @@ readr::write_tsv(
   "revision_out/C2_C5_donor_counts_by_study.tsv"
 )
 
-readr::write_tsv(
-  join_check,
-  "revision_out/C2_C5_annotation_join_check.tsv"
-)
 
 
 ################################################################################
@@ -650,3 +426,4 @@ fig4O_table <- stats_table %>%
     )
   )
 fig4O_table
+

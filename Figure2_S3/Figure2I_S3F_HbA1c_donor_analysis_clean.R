@@ -30,15 +30,9 @@ set.seed(123)
 ### 1. Paths and plotting settings
 ################################################################################
 
-beta_path <- "./revision/Fig2_S3/beta.integrated.rds"
+beta_path <- "/data/scratch/gmsv2524/revision/Figure2_S3/beta.integrated.rds"
 
-ann81608_path <-
-  "./revision/R1-9__R2-15/revision_out/GSE81608.csv"
-
-ann153855_path <-
-  "./revision/R1-9__R2-15/revision_out/GSE153855.csv"
-
-outdir <- "Figure2_S3"
+outdir <- "revision_out/"
 dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
 
 desired_order <- c("3", "5", "1", "4", "6", "2", "7")
@@ -48,108 +42,32 @@ cluster_cols <- scales::hue_pal()(7)
 names(cluster_cols) <- as.character(seq_len(7))
 
 ################################################################################
-### 2. Load beta-cell object and metadata
+### 2. Load beta-cell object; harmonized donor IDs
+#   Same helper as Figure 4O, R2-4a-e, R2-7 and CODE-3 (R2-4_donor_ids.R):
+#   - GSE81608 / GSE153855: annotated donor / BioSample from SRA run tables
+#   - GSE148073 / GSE150724 / GSE84133: technical runs merged to one donor
+#   - EMTAB5061 / GSE86469 / GSE81547: donor metadata signature within Study
+#   - HPAP: age / BMI / HbA1c completed from the PANC-DB donor summary (R2-6)
+#   GSE98887 / GSE124742 have no HbA1c and therefore do not enter this analysis.
 ################################################################################
 
 beta.integrated <- readRDS(beta_path)
-
-metadata <- beta.integrated@meta.data %>%
-  tibble::rownames_to_column("cell_id") %>%
-  dplyr::transmute(
-    cell_id,
-    orig.ident = as.character(orig.ident),
-    sample_name = as.character(sample_name),
-    Study = as.character(study),
-    cluster = as.character(monocle_clusters),
-    Age = as.numeric(Age),
-    BMI = as.numeric(BMI),
-    Hba1c = as.numeric(Hba1c),
-    Gender = as.character(Gender),
-    Ethnicity = as.character(Ethnicity),
-    Condition = as.character(Condition)
-  )
-
-
-################################################################################
-### 3. Load explicit donor mappings
-################################################################################
-
-ann81608 <- readr::read_csv(
-  ann81608_path,
-  show_col_types = FALSE
-) %>%
-  dplyr::transmute(
-    sample_name = as.character(Run),
-    annotated_donor = as.character(donor_id)
-  ) %>%
-  dplyr::filter(
-    !is.na(sample_name),
-    sample_name != "",
-    !is.na(annotated_donor),
-    annotated_donor != ""
-  ) %>%
-  dplyr::distinct()
-
-ann153855 <- readr::read_csv(
-  ann153855_path,
-  show_col_types = FALSE
-) %>%
-  dplyr::transmute(
-    sample_name = as.character(Run),
-    annotated_biosample = as.character(BioSample)
-  ) %>%
-  dplyr::filter(
-    !is.na(sample_name),
-    sample_name != "",
-    !is.na(annotated_biosample),
-    annotated_biosample != ""
-  ) %>%
-  dplyr::distinct()
-
-metadata <- metadata %>%
-  dplyr::left_join(ann81608, by = "sample_name") %>%
-  dplyr::left_join(ann153855, by = "sample_name")
-
-################################################################################
-### 4. Reconstruct harmonized donor IDs
-################################################################################
-
-fallback_studies <- c(
-  "GSE98887",
-  "GSE124742",
-  "EMTAB5061",
-  "GSE86469",
-  "GSE81547"
-)
-
-signature_value <- function(x) {
-  x <- as.character(x)
-  x[is.na(x) | x == ""] <- "NA"
-  x
+if (!"Study" %in% colnames(beta.integrated@meta.data)) {
+  beta.integrated$Study <- beta.integrated$study
 }
 
-metadata <- metadata %>%
-  dplyr::mutate(
-    donor_signature = paste(
-      signature_value(Age),
-      signature_value(BMI),
-      signature_value(Hba1c),
-      signature_value(Gender),
-      signature_value(Ethnicity),
-      signature_value(Condition),
-      sep = "|"
-    ),
-    donor_id = dplyr::case_when(
-      orig.ident == "GSE81608" ~
-        paste0("GSE81608::", annotated_donor),
-      orig.ident == "GSE153855" ~
-        paste0("GSE153855::", annotated_biosample),
-      Study %in% fallback_studies ~
-        paste0(Study, "::metadata::", donor_signature),
-      TRUE ~
-        paste0(Study, "::", orig.ident)
-    )
+source("R2-4_donor_ids.R")   # make_metadata()
+
+metadata <- make_metadata(beta.integrated) %>%
+  dplyr::transmute(
+    cell_id, donor_id, orig.ident, Study,
+    cluster   = as.character(monocle_clusters),
+    Age, BMI, Hba1c,
+    Gender    = as.character(Gender),
+    Ethnicity = as.character(Ethnicity),
+    Condition
   )
+
 
 ################################################################################
 ### 5. Verify donor-level HbA1c consistency

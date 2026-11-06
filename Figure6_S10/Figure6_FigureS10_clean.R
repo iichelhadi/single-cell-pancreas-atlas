@@ -230,112 +230,51 @@ S10D <- df %>%
 (S10A / S10B) | (S10C / S10D)
 
 ################################################################################
-# S10E Reconstruct harmonized donor IDs for donor-level HbA1c analysis
+# S10E Harmonized donor IDs for donor-level analyses (S10E, S10G)
+#   Same helper as Figure 4O, R2-4a-e, R2-7 and CODE-3 (R2-4_donor_ids.R):
+#   technical runs merged per donor; HPAP age / BMI / HbA1c completed (R2-6).
+#   GSE98887 / GSE124742 lack donor identifiers and are excluded, as in Figure 4O.
 ################################################################################
 
-annotation_dir <- "revision_out"
+source("R2-4_donor_ids.R")   # make_metadata()
 
-ann81608 <- readr::read_csv(
-  file.path(annotation_dir, "GSE81608.csv"),
-  show_col_types = FALSE
-)
+md3 <- make_metadata(data.integrated)
+idx <- match(rownames(df), md3$cell_id)
+stopifnot(!anyNA(idx))
 
-ann153855 <- readr::read_csv(
-  file.path(annotation_dir, "GSE153855.csv"),
-  show_col_types = FALSE
-)
+excluded_studies <- c("GSE98887", "GSE124742")
 
-ann81608 <- ann81608 %>%
-  transmute(
-    sample_name = as.character(Run),
-    annotated_donor = as.character(donor_id)
-  ) %>%
-  filter(
-    !is.na(sample_name),
-    sample_name != "",
-    !is.na(annotated_donor),
-    annotated_donor != ""
-  ) %>%
-  distinct()
+df$donor_id <- ifelse(md3$Study[idx] %in% excluded_studies, NA_character_, md3$donor_id[idx])
+df$Age      <- md3$Age[idx]
+df$BMI      <- md3$BMI[idx]
+df$Hba1c    <- md3$Hba1c[idx]
 
-ann153855 <- ann153855 %>%
-  transmute(
-    sample_name = as.character(Run),
-    annotated_biosample = as.character(BioSample)
-  ) %>%
-  filter(
-    !is.na(sample_name),
-    sample_name != "",
-    !is.na(annotated_biosample),
-    annotated_biosample != ""
-  ) %>%
-  distinct()
+################################################################################
+# One metadata row per harmonized donor (S10G)
+################################################################################
 
-fallback_studies <- c(
-  "GSE98887",
-  "GSE124742",
-  "EMTAB5061",
-  "GSE86469",
-  "GSE81547"
-)
-
-signature_value <- function(x) {
-  x <- as.character(x)
-  x[is.na(x) | x == ""] <- "NA"
-  x
+first_value <- function(x) {
+  x <- x[!is.na(x) & as.character(x) != ""]
+  if (length(x) == 0) return(NA)
+  x[[1]]
 }
 
-df <- df %>%
-  left_join(ann81608, by = "sample_name") %>%
-  left_join(ann153855, by = "sample_name") %>%
-  mutate(
-    donor_signature = paste(
-      signature_value(Age),
-      signature_value(BMI),
-      signature_value(Hba1c),
-      signature_value(Gender),
-      signature_value(Ethnicity),
-      signature_value(Condition),
-      sep = "|"
-    ),
-    donor_id = case_when(
-      orig.ident == "GSE81608" ~
-        paste0("GSE81608::", annotated_donor),
-      
-      orig.ident == "GSE153855" ~
-        paste0("GSE153855::", annotated_biosample),
-      
-      Study %in% fallback_studies ~
-        paste0(Study, "::metadata::", donor_signature),
-      
-      TRUE ~
-        paste0(Study, "::", orig.ident)
-    )
+donor_meta <- df %>%
+  dplyr::filter(!is.na(donor_id)) %>%
+  dplyr::group_by(donor_id) %>%
+  dplyr::summarise(
+    Study     = first_value(as.character(Study)),
+    Age       = as.numeric(first_value(Age)),
+    BMI       = as.numeric(first_value(BMI)),
+    Hba1c     = as.numeric(first_value(Hba1c)),
+    Gender    = as.character(first_value(as.character(Gender))),
+    Ethnicity = as.character(first_value(as.character(Ethnicity))),
+    Condition = as.character(first_value(as.character(Condition))),
+    .groups = "drop"
   )
 
-################################################################################
-# Create one metadata row per harmonized donor/sample for S10G
-################################################################################
+stopifnot(!anyDuplicated(donor_meta$donor_id))
 
-donor_meta <- df %>%
-  dplyr::select(
-    donor_id,
-    Study,
-    orig.ident,
-    Age,
-    BMI,
-    Hba1c,
-    Gender,
-    Ethnicity,
-    Condition
-  ) %>%
-  dplyr::distinct()
-
-donor_meta_check <- donor_meta %>%
-  dplyr::count(donor_id) %>%
-  dplyr::filter(n > 1)
-
-print(donor_meta_check)
 
 ################################################################################
 # Figure S10E — donor-level HbA1c distribution
@@ -343,6 +282,7 @@ print(donor_meta_check)
 
 hba1c_donor_cluster <- df %>%
   filter(
+    !is.na(donor_id),
     !is.na(Hba1c),
     !is.na(monocle_clusters2)
   ) %>%

@@ -977,9 +977,9 @@ ego <- enrichGO(
   minGSSize     = 10,
   maxGSSize     = 500
 ) 
+ego <- simplify(ego)
 
-
-dotplot(ego) +
+dotplot(ego, showCategory = 10) +
   scale_y_discrete(labels = function(x) str_wrap(str_replace_all(x, "\n", " "))) +
   ylab("Term") +
   theme(
@@ -990,6 +990,8 @@ dotplot(ego) +
     legend.title = element_text(face = "bold", size = 14),
     legend.text  = element_text(face = "bold", size = 14)
   )
+
+ego@result %>% as.data.frame() %>% write_tsv('Fig3M_GO_enrichment.tsv')
 
 ## S5F – Lineage1_1 GSEA
 pseudotime_start_end_association_filt <- read_tsv(
