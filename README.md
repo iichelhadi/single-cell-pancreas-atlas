@@ -28,7 +28,11 @@ Doublet detection incorporates DoubletFinder and scDblFinder. Cells identified a
 
 `02_integration/`
 
-- `run_harmony.R` performs Harmony integration of the consolidated scRNA-seq atlas.
+- `run_harmony.R` removes doublets and performs Harmony integration of the consolidated scRNA-seq atlas.
+- `01_beta_atlas_subset_integration_trajectory.R` and `05_alpha_atlas_subset_integration.R` build the beta- and alpha-cell atlas subsets.
+- `02_lin1_reintegration.R`, `03_lin2_reintegration.R` and `04_lin3_reintegration.R` build the lineage-specific beta-cell reintegration objects.
+- `06_tradeSeq_association_tests.R` runs the tradeSeq association tests.
+- `07_pseudobulk_counts.R` generates donor × cluster pseudobulk counts.
 
 ### 4. Cell-type classification and labelling
 
@@ -44,13 +48,22 @@ The figure-specific directories contain scripts for the manuscript's clustering,
 
 The upstream scripts document the analytical workflow. Reproduction requires the corresponding input datasets, software dependencies and computational environment. The refactored upstream scripts have not been independently validated for exact equivalence with the historical analysis.
 
+### 6. Reviewer analyses
+
+`04_reviewer_analyses/`
+
+- `round1/` contains the first-round analyses, including root-selection sensitivity (`R1-6_root_sensitivity.R`), INS–sequencing-depth modelling (`R2-3_INS_depth.R`) and LISI/silhouette analyses (`R2-5_LISI_silhouette.R`).
+- `round2/` contains the second-round analyses, including the C5 versus acinar comparison (`R2-1_L2C5_vs_acinar.R`).
+
 ## Figure mapping
 
 - **Figure 1, Figures S1–S2** → `Figure_1_S1_S2/`
 - **Figure 2, Figure S3** → `Figure2_S3/`
 - **Figure 3, Figure S5** → `Figure3_S5/`
 - **Figure 4, Figure S6** → `Figure4_S6/`
+- **Figure 4R (immunofluorescence quantification)** → `Figure4_S6/Figure4R_IF_quantification.py`
 - **Figure 5, Figure S8** → `Figure5_S8/`
+- **Figure S9** → `Figure5_S8/`
 - **Figure 6, Figure S10** → `Figure6_S10/`
 - **Figure 7, Figure S11** → `Figure7_S11/`
 
@@ -60,7 +73,7 @@ Some revised analyses are implemented in dedicated scripts within the correspond
 
 Processed single-cell objects and computational source data underlying the manuscript figures are available from Zenodo:
 
-[DOI: 10.5281/zenodo.22767582](https://doi.org/10.5281/zenodo.22767582)
+[DOI: 10.5281/zenodo.18546205](https://doi.org/10.5281/zenodo.18546205)
 
 The public scRNA-seq datasets used in the study are available from GEO and ENA under the accession numbers reported in the manuscript.
 
