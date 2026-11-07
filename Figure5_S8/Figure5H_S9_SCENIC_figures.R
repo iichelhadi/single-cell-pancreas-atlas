@@ -7,7 +7,6 @@
 #   From saved analysis outputs, generates:
 #     - Figure S9: donor-level regulon boxplots with BH-adjusted mixed-model P
 #     - Figure 5H: heatmap of robust donor-level regulon activity
-#     - SCENIC regulon robustness table
 ################################################################################
 
 

@@ -896,128 +896,131 @@ gse2_2@result %>% as.data.frame() %>%
 # pseudotime-associated gene set as the background.
 
 ################################################################################
-### 8. Pseudobulk DESeq2 Analysis (Figures 4L)
+################################################################################
+########################### Not used after revision ############################
+# ### 8. Pseudobulk DESeq2 Analysis (Figures 4L)
+################################################################################
+# 
+# library(DESeq2)
+# 
+# cts <-
+#   read.table(
+#     'beta_C2_v_C5_pseudobulk_cts.tsv',
+#     header = T,
+#     sep = '\t',
+#     row.names = 1
+#   )
+# colnames(cts) <- gsub(colnames(cts),pattern = '[.]',replacement = '-')
+# 
+# coldata <- read.table(
+#   'beta_C2_v_C5_pseudobulk_coldata.tsv',
+#   header = T,
+#   sep = '\t',
+#   row.names = 1
+# )
+# 
+# coldata$monocle_clusters2 <- as.character(coldata$monocle_clusters2)
+# 
+# perc_expr <- read_tsv('Lineage2_sling_perc_expr.tsv')
+# dim(perc_expr)
+# colnames(perc_expr) <- c('feature_id','perc_expr')
+# 
+# cts <- cts[rownames(cts) %in% perc_expr$feature_id[perc_expr$perc_expr >= 5],]
+# 
+# dds <- DESeqDataSetFromMatrix(
+#   countData = cts,
+#   colData = coldata,
+#   design = ~ study + monocle_clusters2)
+# 
+# 
+# # Calculate size factors proportional to cell counts
+# size_factors <- coldata$counts / median(coldata$counts)
+# 
+# # Ensure the size factors have names matching the sample names in 'dds'
+# names(size_factors) <- colnames(dds)
+# 
+# # Assign the size factors to 'dds'
+# sizeFactors(dds) <- size_factors
+# 
+# ###
+# 
+# dds <- DESeq(dds,parallel = F)
+# 
+# which(mcols(dds)$betaConv) %>% length()
+# dds <- dds[which(mcols(dds)$betaConv),]
+# 
+# resultsNames(dds)
+# res <-
+#   results(dds,
+#           contrast = c('monocle_clusters2', '2', '5'),
+#           alpha = 0.05)
+# summary(res)
+# 
+# res_filt <- res %>% as.data.frame() %>% filter(complete.cases(.))
+# res_filt$genes <- rownames(res_filt)
+# 
+# res_filt <- left_join(res_filt, perc_expr, 
+#                       by = c('genes'='feature_id'))
+# 
+# res_filt_2 <- res_filt
+# res_filt_2$change <- ifelse((res_filt_2$log2FoldChange > 1 &
+#                                res_filt_2$padj <= 0.05 ),
+#                             'UP',
+#                             ifelse((
+#                               res_filt_2$log2FoldChange < -1 &
+#                                 res_filt_2$padj <= 0.05
+#                             ), 'DOWN', 'NS'))
+# 
+# ### Figure 4L
+# gene_sel <- c('REG1A','REG1B', 'TM4SF4', 'S100A10', 'PRSS1', 'CPA1', 'SPINK1', 
+#               'CTRB2', 'NKX6-1', 'HSPA5', 'DDIT3', 
+#               'PDK4', 'INS', 'IAPP', 'G6PC2', 'MAFA','PAX6',
+#               "EDEM1", "HSPA5", "DDIT3", "EIF2AK3",  # significant
+#               "ATF4", "XBP1", "ATF6", "ERN1")        # master regulators)
+# 
+# 
+# # Create the plot
+# ggplot(res_filt_2, aes(x = log2FoldChange, y = -log10(padj))) +
+#   # Plot non-highlighted points
+#   geom_point(data = subset(res_filt_2, !genes %in% gene_sel), 
+#              aes(size = perc_expr), color = "grey") +
+#   # Plot highlighted points
+#   geom_point(data = subset(res_filt_2, genes %in% gene_sel), 
+#              aes(size = perc_expr, color = change)) +
+#   scale_color_manual(values = c("UP" = "red", "DOWN" = "blue")) +  # Manually set colors
+#   # Add vertical and horizontal lines
+#   geom_vline(xintercept = c(-1, 1), linetype = 2) +
+#   geom_hline(yintercept = -log10(0.05), linetype = 4) +
+#   # Add labels for highlighted points
+#   ggrepel::geom_text_repel(
+#     data = subset(res_filt_2, genes %in% gene_sel),
+#     aes(label = genes),
+#     max.overlaps = 60,
+#     box.padding = 0.5, 
+#     size = 5,
+#     fontface = "bold"
+#   ) +
+#   guides(color = 'none')+
+#   # Set y-axis limits
+#   # ylim(0, 6) +
+#   # Apply publication-ready theme
+#   ggpubr::theme_pubr(legend = 'right') +
+#   # Override legend aesthetics to ensure black color
+#   # guides(size = guide_legend(override.aes = list(color = "black")))+
+#   scale_size_continuous(name = "Percent Expression")+ 
+#   xlab('Log2 Fold Change') + ylab('Log10 padj')+
+#   guides(color = 'none') +
+#   ggpubr::theme_pubr(legend = 'right')+
+#   theme(axis.title.y = element_text(face = 'bold', size = 16),
+#         axis.text =  element_text(face = 'bold', size = 15),
+#         axis.title.x = element_text(face = 'bold', size = 16),
+#         legend.title = element_text(face = 'bold', size = 14),
+#         legend.text = element_text(face = 'bold', size = 14))
+################################################################################
 ################################################################################
 
-library(DESeq2)
-
-cts <-
-  read.table(
-    'beta_C2_v_C5_pseudobulk_cts.tsv',
-    header = T,
-    sep = '\t',
-    row.names = 1
-  )
-colnames(cts) <- gsub(colnames(cts),pattern = '[.]',replacement = '-')
-
-coldata <- read.table(
-  'beta_C2_v_C5_pseudobulk_coldata.tsv',
-  header = T,
-  sep = '\t',
-  row.names = 1
-)
-
-coldata$monocle_clusters2 <- as.character(coldata$monocle_clusters2)
-
-perc_expr <- read_tsv('Lineage2_sling_perc_expr.tsv')
-dim(perc_expr)
-colnames(perc_expr) <- c('feature_id','perc_expr')
-
-cts <- cts[rownames(cts) %in% perc_expr$feature_id[perc_expr$perc_expr >= 5],]
-
-dds <- DESeqDataSetFromMatrix(
-  countData = cts,
-  colData = coldata,
-  design = ~ study + monocle_clusters2)
-
-
-# Calculate size factors proportional to cell counts
-size_factors <- coldata$counts / median(coldata$counts)
-
-# Ensure the size factors have names matching the sample names in 'dds'
-names(size_factors) <- colnames(dds)
-
-# Assign the size factors to 'dds'
-sizeFactors(dds) <- size_factors
-
-###
-
-dds <- DESeq(dds,parallel = F)
-
-which(mcols(dds)$betaConv) %>% length()
-dds <- dds[which(mcols(dds)$betaConv),]
-
-resultsNames(dds)
-res <-
-  results(dds,
-          contrast = c('monocle_clusters2', '2', '5'),
-          alpha = 0.05)
-summary(res)
-
-res_filt <- res %>% as.data.frame() %>% filter(complete.cases(.))
-res_filt$genes <- rownames(res_filt)
-
-res_filt <- left_join(res_filt, perc_expr, 
-                      by = c('genes'='feature_id'))
-
-res_filt_2 <- res_filt
-res_filt_2$change <- ifelse((res_filt_2$log2FoldChange > 1 &
-                               res_filt_2$padj <= 0.05 ),
-                            'UP',
-                            ifelse((
-                              res_filt_2$log2FoldChange < -1 &
-                                res_filt_2$padj <= 0.05
-                            ), 'DOWN', 'NS'))
-
-### Figure 4L
-gene_sel <- c('REG1A','REG1B', 'TM4SF4', 'S100A10', 'PRSS1', 'CPA1', 'SPINK1', 
-              'CTRB2', 'NKX6-1', 'HSPA5', 'DDIT3', 
-              'PDK4', 'INS', 'IAPP', 'G6PC2', 'MAFA','PAX6',
-              "EDEM1", "HSPA5", "DDIT3", "EIF2AK3",  # significant
-              "ATF4", "XBP1", "ATF6", "ERN1")        # master regulators)
-
-
-# Create the plot
-ggplot(res_filt_2, aes(x = log2FoldChange, y = -log10(padj))) +
-  # Plot non-highlighted points
-  geom_point(data = subset(res_filt_2, !genes %in% gene_sel), 
-             aes(size = perc_expr), color = "grey") +
-  # Plot highlighted points
-  geom_point(data = subset(res_filt_2, genes %in% gene_sel), 
-             aes(size = perc_expr, color = change)) +
-  scale_color_manual(values = c("UP" = "red", "DOWN" = "blue")) +  # Manually set colors
-  # Add vertical and horizontal lines
-  geom_vline(xintercept = c(-1, 1), linetype = 2) +
-  geom_hline(yintercept = -log10(0.05), linetype = 4) +
-  # Add labels for highlighted points
-  ggrepel::geom_text_repel(
-    data = subset(res_filt_2, genes %in% gene_sel),
-    aes(label = genes),
-    max.overlaps = 60,
-    box.padding = 0.5, 
-    size = 5,
-    fontface = "bold"
-  ) +
-  guides(color = 'none')+
-  # Set y-axis limits
-  # ylim(0, 6) +
-  # Apply publication-ready theme
-  ggpubr::theme_pubr(legend = 'right') +
-  # Override legend aesthetics to ensure black color
-  # guides(size = guide_legend(override.aes = list(color = "black")))+
-  scale_size_continuous(name = "Percent Expression")+ 
-  xlab('Log2 Fold Change') + ylab('Log10 padj')+
-  guides(color = 'none') +
-  ggpubr::theme_pubr(legend = 'right')+
-  theme(axis.title.y = element_text(face = 'bold', size = 16),
-        axis.text =  element_text(face = 'bold', size = 15),
-        axis.title.x = element_text(face = 'bold', size = 16),
-        legend.title = element_text(face = 'bold', size = 14),
-        legend.text = element_text(face = 'bold', size = 14))
-
-
 ################################################################################
-### 10.             Cluster violin plots for Figures 4M–4N
+### 9.             Cluster violin plots for Figures 4M–4N
 ################################################################################
 
 ### Figure 4M
@@ -1386,7 +1389,7 @@ P <- wrap_plots(
   (p1 | P[[3]] + NoLegend()) / (p2 | P[[4]] + NoLegend())
 
 ################################################################################
-### 11. Dot plot C2 vs C5 (Figure S6H)
+### 10. Dot plot C2 vs C5 (Figure S6H)
 ################################################################################
 
 SCpubr::do_DotPlot(
@@ -1413,7 +1416,7 @@ SCpubr::do_DotPlot(
   )
 
 ################################################################################
-### 12. Dot plot C5 male vs female (Figure S6I)
+### 11. Dot plot C5 male vs female (Figure S6I)
 ################################################################################
 
 C5 <- subset(lin2_obj, subset = monocle_clusters2 == "5")
