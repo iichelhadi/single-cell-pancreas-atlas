@@ -35,8 +35,9 @@ MIN_BATCH <- 50
 ### 1. Donor-aware SCT integration (original settings, HPAP split by donor)
 ################################################################################
 
+# Beta_T2D_raw.rds: unintegrated beta-cell object (not deposited on Zenodo; regenerate with the Figure2_S3 scripts)
 data <-
-  readRDS("/data/scratch/gmsv2524/revision/Figure2_S3/Beta_T2D_raw.rds")
+  readRDS("data/Beta_T2D_raw.rds") 
 if (!"Study" %in% colnames(data@meta.data))
   data$Study <- data$study
 
@@ -110,9 +111,9 @@ saveRDS(beta_da, "R2-8_beta_donoraware_integrated.rds")
 ################################################################################
 
 beta_cur <-
-  readRDS("/data/scratch/gmsv2524/revision/Figure2_S3/beta.integrated.rds")
+  readRDS("data/beta.integrated.rds")
 beta_raw <-
-  readRDS("/data/scratch/gmsv2524/revision/Figure2_S3/Beta_T2D_raw.rds")
+  readRDS("data/Beta_T2D_raw.rds")
 cells    <- intersect(colnames(beta_da), colnames(beta_cur))
 
 raw <- beta_raw[, cells]

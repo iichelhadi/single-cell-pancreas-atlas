@@ -46,7 +46,7 @@ GROUPS <- c("Lineage2_1", "Shared", "Lineage2_2")
 
 # Dissociation signature: the same 142-gene list used for the rebuttal
 # (one gene per line). Stops if the list is not the expected length.
-dissociation_genes <- readLines("/data/scratch/gmsv2524/revision2/R2-10_results/dissociation_genes_144.txt")
+dissociation_genes <- readLines("04_reviewer_analyses/round2/dissociation_genes_144.txt")
 dissociation_genes <- unique(trimws(dissociation_genes[dissociation_genes != ""]))
 stopifnot(length(dissociation_genes) == 144)
 
@@ -54,13 +54,13 @@ stopifnot(length(dissociation_genes) == 144)
 ### 1. Data
 ################################################################################
 
-lin2 <- readRDS("/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds")
+lin2 <- readRDS("data/lin2.beta.reintegrated.rds")
 md   <- make_metadata(lin2)
 expr <- GetAssayData(lin2, assay = "RNA", slot = "data")
 
-cellInfo <- readRDS("/data/scratch/gmsv2524/revision/Figure5_S8/cellInfo_slingshotBranchID.Rds")
+cellInfo <- readRDS("Figure5_S8/cellInfo_slingshotBranchID.Rds")
 
-loom <- open_loom("/data/scratch/gmsv2524/revision/Figure5_S8/pySCENIC/revision_out/scenic_consensus70.loom")
+loom <- open_loom("Figure5_S8/pySCENIC/revision_out/scenic_consensus70.loom")
 auc_mat  <- assay(get_regulons_AUC(loom, column.attr.name = "RegulonsAUC"), "AUC")
 regulons <- get_regulons(loom, column.attr.name = "Regulons")
 close_loom(loom)
@@ -95,7 +95,7 @@ print(stress_by_study)
 ### 3. Figure 5H regulons: donor-level, unscaled, with and without stress adjustment
 ################################################################################
 
-robust <- readr::read_tsv("/data/scratch/gmsv2524/revision/Figure5_S8/Figure5H_regulon_robustness_summary.tsv", show_col_types = FALSE) %>%
+robust <- readr::read_tsv("Figure5_S8/Figure5H_regulon_robustness_summary.tsv", show_col_types = FALSE) %>%
   dplyr::filter(n_thresholds_FDR05 >= 2, same_peak_all, !any_singular) %>%
   dplyr::pull(regulon)
 
@@ -145,7 +145,7 @@ regulon_results <- purrr::map_dfr(robust, function(reg) {
                 mean_L2_1, mean_Shared, mean_L2_2)
 
 # Reproduction check: m0 must match the Figure S9 output on the same observations
-s9 <- readr::read_tsv("/data/scratch/gmsv2524/revision/Figure5_S8/Figure5H_pairwise_mixed_model.tsv", show_col_types = FALSE)
+s9 <- readr::read_tsv("Figure5_S8/Figure5H_pairwise_mixed_model.tsv", show_col_types = FALSE)
 s9_check <- regulon_results %>%
   dplyr::filter(model == "m0_as_FigS9") %>%
   dplyr::inner_join(s9 %>% dplyr::select(regulon, contrast, estimate_S9 = estimate,

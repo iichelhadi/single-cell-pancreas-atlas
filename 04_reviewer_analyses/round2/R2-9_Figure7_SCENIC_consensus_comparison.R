@@ -22,14 +22,14 @@ suppressPackageStartupMessages({
   library(SCENIC)
 })
 
-consensus_dir <- "/data/scratch/gmsv2524/revision/Figure7_S11/pySCENIC/L2_C5/revision_out"
+consensus_dir <- "Figure7_S11/pySCENIC/L2_C5/revision_out"
 
 ################################################################################
 ### 1. Original single run: regulon importance score (RIS), as in Figure 7E
 ################################################################################
 
-targets_old <- data.table::as.data.table(readRDS("/data/scratch/gmsv2524/revision/Figure7_S11/L2_C5_regulonTargetsInfo.Rds"))
-auc_old     <- getAUC(readRDS("/data/scratch/gmsv2524/revision/Figure7_S11/L2_C5_regulonAUC.Rds"))
+targets_old <- data.table::as.data.table(readRDS("Figure7_S11/L2_C5_regulonTargetsInfo.Rds"))
+auc_old     <- getAUC(readRDS("Figure7_S11/L2_C5_regulonAUC.Rds"))
 
 auc_old  <- auc_old[onlyNonDuplicatedExtended(rownames(auc_old)), , drop = FALSE]
 tf_names <- sub("_extended$", "", sub(" \\([0-9]+g\\)$", "", rownames(auc_old)))

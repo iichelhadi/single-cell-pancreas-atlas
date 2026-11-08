@@ -25,10 +25,10 @@ suppressPackageStartupMessages({
 })
 
 merged_seurat <- readRDS(
-  "/data/scratch/gmsv2524/revision/Figure_1_S1_S2/scRNA_integrated_harmony_classified.rds"
+  "data/scRNA_integrated_harmony_classified.rds"
 )
 
-outdir <- "/data/scratch/gmsv2524/revision2"
+outdir <- "04_reviewer_analyses/round2"
 dir.create(outdir, recursive = TRUE, showWarnings = FALSE)
 
 ################################################################################
@@ -144,7 +144,7 @@ write.csv(all_impact,
 
 source("R2-4_donor_ids.R")   # make_metadata(): harmonized donor IDs
 
-lin2 <- readRDS("/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds")
+lin2 <- readRDS("data/lin2.beta.reintegrated.rds")
 md2  <- make_metadata(lin2)
 
 target_runs <- c("SRR11477627", "SRR11477628",   # HPAP022

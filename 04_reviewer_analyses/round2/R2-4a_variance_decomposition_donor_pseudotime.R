@@ -40,21 +40,21 @@ set.seed(123)
 lineages <- list(
   
   L1 = list(
-    file      = "/data/scratch/gmsv2524/revision/Figure3_S5/20250805_Lin1.beta.reintegrated.rds",
+    file      = "data/lin1.beta.reintegrated.rds",
     pt_main   = "Lineage_1",                        #! check: colnames(lin1@meta.data)
     pt_branch = c("Lineage1_1", "Lineage1_2"),      #! check
     modules   = "beta"
   ),
   
   L2 = list(
-    file      = "/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds",
+    file      = "data/lin2.beta.reintegrated.rds",
     pt_main   = "Lineage_2",
     pt_branch = c("Lineage2_1", "Lineage2_2"),
     modules   = "beta"
   ),
   
   L3 = list(
-    file      = "/data/scratch/gmsv2524/revision/Figure6_S10/20250806_lin3.beta.reintegrated.rds",
+    file      = "data/lin3.beta.reintegrated.rds",
     pt_main   = "Lineage3",                         #! check (Figure 6 uses Lineage3)
     pt_branch = character(0),                       # single trajectory
     modules   = "lin3"
@@ -89,13 +89,13 @@ min_cells_thresholds <- c(1, 10, 20)
 ### 1. Donor annotation tables
 ################################################################################
 
-ann81608 <- readr::read_csv("/data/scratch/gmsv2524/revision/R1-9__R2-15/revision_out/GSE81608.csv", show_col_types = FALSE) %>%
+ann81608 <- readr::read_csv("04_reviewer_analyses/round2/GSE81608.csv", show_col_types = FALSE) %>%
   dplyr::transmute(sample_name = as.character(Run),
                    annotated_donor = as.character(donor_id)) %>%
   dplyr::filter(!is.na(annotated_donor), annotated_donor != "") %>%
   dplyr::distinct()
 
-ann153855 <- readr::read_csv("/data/scratch/gmsv2524/revision/R1-9__R2-15/revision_out/GSE153855.csv", show_col_types = FALSE) %>%
+ann153855 <- readr::read_csv("04_reviewer_analyses/round2/GSE153855.csv", show_col_types = FALSE) %>%
   dplyr::transmute(sample_name = as.character(Run),
                    annotated_biosample = as.character(BioSample)) %>%
   dplyr::filter(!is.na(annotated_biosample), annotated_biosample != "") %>%

@@ -32,8 +32,8 @@ source("R2-4_donor_ids.R")   # make_metadata(): harmonized donor IDs
 ### 1. L2_C5 and acinar cells
 ################################################################################
 
-lin2          <- readRDS("/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds")
-merged_seurat <- readRDS("/data/scratch/gmsv2524/revision/Figure_1_S1_S2/scRNA_integrated_harmony_classified.rds")
+lin2          <- readRDS("data/lin2.beta.reintegrated.rds")
+merged_seurat <- readRDS("data/scRNA_integrated_harmony_classified.rds")
 
 l2_c5_cells  <- colnames(lin2)[as.character(lin2$monocle_clusters2) == "5"]
 acinar_cells <- colnames(merged_seurat)[grepl("Acinar", merged_seurat$assigned_label,

@@ -28,10 +28,10 @@ set.seed(123)
 ################################################################################
 
 LIN2_OBJECT <-
-  "./revision/Figure4_S6/lin2.beta.reintegrated.rds"
+  "data/lin2.beta.reintegrated.rds"
 
 SCE_OBJECT <-
-  "./revision/Figure4_S6/sce_lin2.rds"
+  "Figure4_S6/sce_lin2.rds"
 
 OUT_FILE <-
   "cellInfo_slingshotBranchID.Rds"
@@ -249,7 +249,7 @@ print(p_umap)
 ################################################################################
 
 SOURCE_DIR <-
-  "./revision/SourceData/Figure5_S8"
+  "SourceData/Figure5_S8"
 
 dir.create(
   SOURCE_DIR,

@@ -34,13 +34,13 @@ labels_of <- function(file, column, prefix) {
   out
 }
 
-atlas <- labels_of("/data/scratch/gmsv2524/revision/Figure_1_S1_S2/scRNA_integrated_harmony_classified.rds", "assigned_label",   "A_")
-beta  <- labels_of("/data/scratch/gmsv2524/revision/Figure2_S3/beta.integrated.rds",                     "monocle_clusters", "B")
+atlas <- labels_of("data/scRNA_integrated_harmony_classified.rds", "assigned_label",   "A_")
+beta  <- labels_of("data/beta.integrated.rds",                     "monocle_clusters", "B")
 
 lineages <- purrr::imap_dfr(
-  c(L1 = "/data/scratch/gmsv2524/revision/Figure3_S5/20250805_Lin1.beta.reintegrated.rds",
-    L2 = "/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds",
-    L3 = "/data/scratch/gmsv2524/revision/Figure6_S10/20250806_lin3.beta.reintegrated.rds"),
+  c(L1 = "data/lin1.beta.reintegrated.rds",
+    L2 = "data/lin2.beta.reintegrated.rds",
+    L3 = "data/lin3.beta.reintegrated.rds"),
   function(f, lv) labels_of(f, "monocle_clusters2", paste0(lv, "_C")) %>%
     dplyr::mutate(Lineage = lv)
 )

@@ -29,7 +29,7 @@ set.seed(123)
 
 source("R2-4_donor_ids.R")   # make_metadata(): harmonized donor IDs
 
-lin2 <- readRDS("/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds")
+lin2 <- readRDS("data/lin2.beta.reintegrated.rds")
 md   <- make_metadata(lin2)
 
 ################################################################################
@@ -107,7 +107,7 @@ cat("FDR < 0.05 & |LFC| >= 1  MOR:",
 ### 4. Direction check against the original Figure 4L
 ################################################################################
 
-old <- read.delim("/data/scratch/gmsv2524/revision/SourceData/Figure4_S6//Fig4L_pseudobulk_DE.tsv") %>%
+old <- read.delim("04_reviewer_analyses/round2/Fig4L_pseudobulk_DE_original.tsv") %>%
   dplyr::transmute(gene = genes, old_LFC = log2FoldChange, old_padj = padj)
 
 old_sig <- old %>%

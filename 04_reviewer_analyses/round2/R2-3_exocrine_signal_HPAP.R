@@ -24,8 +24,8 @@ suppressPackageStartupMessages({
 
 set.seed(123)
 
-lin2 <- readRDS("/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds")
-merged_seurat <- readRDS("/data/scratch/gmsv2524/revision/Figure_1_S1_S2/scRNA_integrated_harmony_classified.rds")   # labelled atlas (assigned_label)
+lin2 <- readRDS("data/lin2.beta.reintegrated.rds")
+merged_seurat <- readRDS("data/scRNA_integrated_harmony_classified.rds")   # labelled atlas (assigned_label)
 
 ################################################################################
 ### 1. L2_C5 cells and donors in HPAP

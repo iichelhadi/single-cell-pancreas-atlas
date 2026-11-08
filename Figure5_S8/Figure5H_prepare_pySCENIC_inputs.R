@@ -38,7 +38,7 @@ datasetTitle = 'Beta_lin2_C3'
 
 system('mkdir int')
 
-lin2_obj <- readRDS('./revision/Figure4_S6/lin2.beta.reintegrated.rds')
+lin2_obj <- readRDS('data/lin2.beta.reintegrated.rds')
 dim(lin2_obj)
 # [1] 15360 13853
 

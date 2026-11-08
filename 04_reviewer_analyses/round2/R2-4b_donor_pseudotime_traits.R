@@ -36,9 +36,9 @@ source("R2-4_donor_ids.R")   # make_metadata(): harmonized donor IDs
 ################################################################################
 
 lineages <- list(
-  L1 = list(file = "/data/scratch/gmsv2524/revision/Figure3_S5/20250805_Lin1.beta.reintegrated.rds", pt = "Lineage_1"),
-  L2 = list(file = "/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds",          pt = "Lineage_2"),
-  L3 = list(file = "/data/scratch/gmsv2524/revision/Figure6_S10/20250806_lin3.beta.reintegrated.rds", pt = "Lineage3")
+  L1 = list(file = "data/lin1.beta.reintegrated.rds", pt = "Lineage_1"),
+  L2 = list(file = "data/lin2.beta.reintegrated.rds",          pt = "Lineage_2"),
+  L3 = list(file = "data/lin3.beta.reintegrated.rds", pt = "Lineage3")
 )
 
 traits <- c("Hba1c", "Age", "BMI")

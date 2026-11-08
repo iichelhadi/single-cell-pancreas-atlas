@@ -71,7 +71,7 @@ regulonAUC_mat <- regulonAUC_mat[, common_cells, drop = FALSE]
 ################################################################################
 
 ann81608 <- read_csv(
-  "./revision/R1-9__R2-15/revision_out/GSE81608.csv",
+  "04_reviewer_analyses/round2/GSE81608.csv",
   show_col_types = FALSE
 ) %>%
   transmute(
@@ -80,7 +80,7 @@ ann81608 <- read_csv(
   )
 
 ann153855 <- read_csv(
-  "./revision/R1-9__R2-15/revision_out/GSE153855.csv",
+  "04_reviewer_analyses/round2/GSE153855.csv",
   show_col_types = FALSE
 ) %>%
   transmute(

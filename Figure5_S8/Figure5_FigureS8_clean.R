@@ -83,18 +83,18 @@ plot_volcano_with_highlights <- function(df, gene_sel, xlim=NULL, max_overlaps=4
 # Section 1 — Pseudobulk DESeq2: C3 vs C4
 # =============================================================================
 cts <- read.table(
-  '/data/scratch/gmsv2524/revision/Figure5_S8/beta_C3_v_C4_pseudobulk_cts.tsv',
+  'Figure5_S8/beta_C3_v_C4_pseudobulk_cts.tsv',
   header = TRUE, sep = '\t', row.names = 1
 )
 colnames(cts) <- gsub('[.]','-', colnames(cts))
 
 coldata <- read.table(
-  '/data/scratch/gmsv2524/revision/Figure5_S8/beta_C3_v_C4_pseudobulk_coldata.tsv',
+  'Figure5_S8/beta_C3_v_C4_pseudobulk_coldata.tsv',
   header = TRUE, sep = '\t', row.names = 1
 )
 coldata$monocle_clusters2 <- paste0('C', coldata$monocle_clusters2)
 
-perc_expr <- read_tsv('/data/scratch/gmsv2524/revision/Figure5_S8/Lineage2_sling_perc_expr.tsv')
+perc_expr <- read_tsv('Figure5_S8/Lineage2_sling_perc_expr.tsv')
 colnames(perc_expr) <- c('feature_id','perc_expr')
 
 cts <- cts[rownames(cts) %in% perc_expr$feature_id[perc_expr$perc_expr >= 5],]
@@ -137,18 +137,18 @@ print(p_5A)
 # Section 2 — Pseudobulk DESeq2: C2 vs C3
 # =============================================================================
 cts <- read.table(
-  '/data/scratch/gmsv2524/revision/Figure5_S8/beta_C2_v_C3_pseudobulk_cts.tsv',
+  'Figure5_S8/beta_C2_v_C3_pseudobulk_cts.tsv',
   header = TRUE, sep = '\t', row.names = 1
 )
 colnames(cts) <- gsub('[.]','-', colnames(cts))
 
 coldata <- read.table(
-  '/data/scratch/gmsv2524/revision/Figure5_S8/beta_C2_v_C3_pseudobulk_coldata.tsv',
+  'Figure5_S8/beta_C2_v_C3_pseudobulk_coldata.tsv',
   header = TRUE, sep = '\t', row.names = 1
 )
 coldata$monocle_clusters2 <- paste0('C', coldata$monocle_clusters2)
 
-perc_expr <- read_tsv('/data/scratch/gmsv2524/revision/Figure5_S8/Lineage2_sling_perc_expr.tsv')
+perc_expr <- read_tsv('Figure5_S8/Lineage2_sling_perc_expr.tsv')
 colnames(perc_expr) <- c('feature_id','perc_expr')
 
 cts <- cts[rownames(cts) %in% perc_expr$feature_id[perc_expr$perc_expr >= 5],]
@@ -189,18 +189,18 @@ print(p_5B)
 # Section 3 — Pseudobulk DESeq2: C3 vs C5
 # =============================================================================
 cts <- read.table(
-  '/data/scratch/gmsv2524/revision/Figure5_S8/beta_C3_v_C5_pseudobulk_cts.tsv',
+  'Figure5_S8/beta_C3_v_C5_pseudobulk_cts.tsv',
   header = TRUE, sep = '\t', row.names = 1
 )
 colnames(cts) <- gsub('[.]','-', colnames(cts))
 
 coldata <- read.table(
-  '/data/scratch/gmsv2524/revision/Figure5_S8/beta_C3_v_C5_pseudobulk_coldata.tsv',
+  'Figure5_S8/beta_C3_v_C5_pseudobulk_coldata.tsv',
   header = TRUE, sep = '\t', row.names = 1
 )
 coldata$monocle_clusters2 <- paste0('C', coldata$monocle_clusters2)
 
-perc_expr <- read_tsv('/data/scratch/gmsv2524/revision/Figure5_S8/Lineage2_sling_perc_expr.tsv')
+perc_expr <- read_tsv('Figure5_S8/Lineage2_sling_perc_expr.tsv')
 colnames(perc_expr) <- c('feature_id','perc_expr')
 
 cts <- cts[rownames(cts) %in% perc_expr$feature_id[perc_expr$perc_expr >= 5],]

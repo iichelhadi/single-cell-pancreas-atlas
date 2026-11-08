@@ -12,13 +12,13 @@
 # Inputs: revision_out/GSE81608.csv, revision_out/GSE153855.csv (SRA run tables)
 ################################################################################
 
-ann81608 <- readr::read_csv("/data/scratch/gmsv2524/revision/R1-9__R2-15/revision_out/GSE81608.csv", show_col_types = FALSE) %>%
+ann81608 <- readr::read_csv("04_reviewer_analyses/round2/GSE81608.csv", show_col_types = FALSE) %>%
   dplyr::transmute(sample_name = as.character(Run),
                    annotated_donor = as.character(donor_id)) %>%
   dplyr::filter(!is.na(annotated_donor), annotated_donor != "") %>%
   dplyr::distinct()
 
-ann153855 <- readr::read_csv("/data/scratch/gmsv2524/revision/R1-9__R2-15/revision_out/GSE153855.csv", show_col_types = FALSE) %>%
+ann153855 <- readr::read_csv("04_reviewer_analyses/round2/GSE153855.csv", show_col_types = FALSE) %>%
   dplyr::transmute(sample_name = as.character(Run),
                    annotated_biosample = as.character(BioSample)) %>%
   dplyr::filter(!is.na(annotated_biosample), annotated_biosample != "") %>%

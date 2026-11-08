@@ -37,12 +37,12 @@ set.seed(123)
 ################################################################################
 
 comparisons <- data.frame(
-  object = c('/data/scratch/gmsv2524/revision/Figure3_S5/Lin1.beta.reintegrated.rds',
-             '/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds',
-             '/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds',
-             '/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds',
-             '/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds',
-             '/data/scratch/gmsv2524/revision/Figure6_S10/lin3.beta.reintegrated.rds'),
+  object = c('data/lin1.beta.reintegrated.rds',
+             'data/lin2.beta.reintegrated.rds',
+             'data/lin2.beta.reintegrated.rds',
+             'data/lin2.beta.reintegrated.rds',
+             'data/lin2.beta.reintegrated.rds',
+             'data/lin3.beta.reintegrated.rds'),
   cluster_a = c('3', '2', '3', '2', '3', '2'),
   cluster_b = c('4', '5', '4', '3', '5', '3'),
   out_name  = c('beta_C3_v_C4',
@@ -139,7 +139,7 @@ for (i in seq_len(nrow(comparisons))) {
 
 ################################################################################
 
-o <- "/data/scratch/gmsv2524/revision2/"
+o <- "04_reviewer_analyses/round2/"
 f <- c("Figure3_S5/beta_C3_v_C4", "Figure4_S6/beta_C2_v_C5", "Figure5_S8/beta_C3_v_C4",
        "Figure5_S8/beta_C2_v_C3", "Figure5_S8/beta_C3_v_C5", "Figure6_S10/beta_lin3_T2D")
 for (x in f) for (s in c("_pseudobulk_cts.tsv", "_pseudobulk_coldata.tsv")) {

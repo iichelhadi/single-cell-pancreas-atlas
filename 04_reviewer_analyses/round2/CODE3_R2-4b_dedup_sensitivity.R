@@ -29,8 +29,8 @@ set.seed(123)
 
 source("R2-4_donor_ids.R")   # make_metadata(): harmonized donor IDs
 
-lin2 <- readRDS("/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds")
-dup_cells <- read.csv("/data/scratch/gmsv2524/revision2/CODE3_redundant_cell_ids.csv")$cell_id
+lin2 <- readRDS("data/lin2.beta.reintegrated.rds")
+dup_cells <- read.csv("04_reviewer_analyses/round2/CODE3_redundant_cell_ids.csv")$cell_id
 
 pt     <- "Lineage_2"
 traits <- c("Hba1c", "Age", "BMI")
@@ -122,4 +122,4 @@ cat("Max |effect difference|:", max(abs(sens$Effect_difference)), "\n")
 cat("Donor inclusion unchanged:", all(sens$N_donors_original == sens$N_donors_dedup), "\n")
 cat("P < 0.05 (deduplicated):", sum(sens$P_dedup < 0.05), "of", nrow(sens), "\n")
 
-readr::write_tsv(sens, "/data/scratch/gmsv2524/revision2/CODE3_R2-4b_dedup_sensitivity.tsv")
+readr::write_tsv(sens, "04_reviewer_analyses/round2/CODE3_R2-4b_dedup_sensitivity.tsv")

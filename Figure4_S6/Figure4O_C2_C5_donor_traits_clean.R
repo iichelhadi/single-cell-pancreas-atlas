@@ -23,7 +23,7 @@ dir.create("revision_out", showWarnings = FALSE)
 
 source("R2-4_donor_ids.R")   # make_metadata()
 
-lin2_obj <- readRDS("/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds")
+lin2_obj <- readRDS("data/lin2.beta.reintegrated.rds")
 
 metadata <- make_metadata(lin2_obj) %>%
   dplyr::transmute(

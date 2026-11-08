@@ -30,7 +30,7 @@ set.seed(123)
 ### 1. Paths and plotting settings
 ################################################################################
 
-beta_path <- "/data/scratch/gmsv2524/revision/Figure2_S3/beta.integrated.rds"
+beta_path <- "data/beta.integrated.rds"
 
 outdir <- "revision_out/"
 dir.create(outdir, recursive = TRUE, showWarnings = FALSE)

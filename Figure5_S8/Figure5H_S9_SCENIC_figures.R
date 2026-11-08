@@ -23,16 +23,16 @@ suppressPackageStartupMessages({
 })
 
 
-fig5h_donor_data <- read_tsv("/data/scratch/gmsv2524/revision/Figure5_S8/Figure5H_regulon_donor_data.tsv",
+fig5h_donor_data <- read_tsv("Figure5_S8/Figure5H_regulon_donor_data.tsv",
                              show_col_types = FALSE)
 
-pairwise_results <- read_tsv("/data/scratch/gmsv2524/revision/Figure5_S8/Figure5H_pairwise_mixed_model.tsv",
+pairwise_results <- read_tsv("Figure5_S8/Figure5H_pairwise_mixed_model.tsv",
                              show_col_types = FALSE)
 
-robustness_summary <- read_tsv("/data/scratch/gmsv2524/revision/Figure5_S8/Figure5H_regulon_robustness_summary.tsv",
+robustness_summary <- read_tsv("Figure5_S8/Figure5H_regulon_robustness_summary.tsv",
                                show_col_types = FALSE)
 
-sig70_threshold_check <- read_tsv("/data/scratch/gmsv2524/revision/Figure5_S8/Figure5H_sig70_regulons_across_thresholds.tsv",
+sig70_threshold_check <- read_tsv("Figure5_S8/Figure5H_sig70_regulons_across_thresholds.tsv",
                                   show_col_types = FALSE)
 
 

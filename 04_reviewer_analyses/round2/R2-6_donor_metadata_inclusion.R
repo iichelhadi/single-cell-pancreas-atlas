@@ -24,16 +24,16 @@ suppressPackageStartupMessages({
 source("R2-4_donor_ids.R")   # make_metadata(): harmonized donor IDs + HPAP metadata fill
 
 lineage_files <- list(
-  L1 = "/data/scratch/gmsv2524/revision/Figure3_S5/20250805_Lin1.beta.reintegrated.rds",
-  L2 = "/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds",
-  L3 = "/data/scratch/gmsv2524/revision/Figure6_S10/20250806_lin3.beta.reintegrated.rds"
+  L1 = "data/lin1.beta.reintegrated.rds",
+  L2 = "data/lin2.beta.reintegrated.rds",
+  L3 = "data/lin3.beta.reintegrated.rds"
 )
 
 ################################################################################
 ### 1. Complete donor metadata (all beta-cell donors)
 ################################################################################
 
-beta <- readRDS("/data/scratch/gmsv2524/revision/Figure2_S3/beta.integrated.rds")
+beta <- readRDS("data/beta.integrated.rds")
 if (!"Study" %in% colnames(beta@meta.data)) beta$Study <- beta$study
 
 donor_metadata <- make_metadata(beta) %>%

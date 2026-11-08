@@ -29,11 +29,11 @@ suppressPackageStartupMessages({
 source("R2-4_donor_ids.R")   # make_metadata(): harmonized donor IDs
 
 levels_cfg <- list(
-  Atlas = list(file = "/data/scratch/gmsv2524/revision/Figure_1_S1_S2/scRNA_integrated_harmony_classified.rds", cluster = "assigned_label",    prefix = "A_"),
-  Beta  = list(file = "/data/scratch/gmsv2524/revision/Figure2_S3/beta.integrated.rds",                     cluster = "monocle_clusters",  prefix = "B"),
-  L1    = list(file = "/data/scratch/gmsv2524/revision/Figure3_S5/20250805_Lin1.beta.reintegrated.rds",     cluster = "monocle_clusters2", prefix = "L1_C"),
-  L2    = list(file = "/data/scratch/gmsv2524/revision/Figure4_S6/lin2.beta.reintegrated.rds",              cluster = "monocle_clusters2", prefix = "L2_C"),
-  L3    = list(file = "/data/scratch/gmsv2524/revision/Figure6_S10/20250806_lin3.beta.reintegrated.rds",     cluster = "monocle_clusters2", prefix = "L3_C")
+  Atlas = list(file = "data/scRNA_integrated_harmony_classified.rds", cluster = "assigned_label",    prefix = "A_"),
+  Beta  = list(file = "data/beta.integrated.rds",                     cluster = "monocle_clusters",  prefix = "B"),
+  L1    = list(file = "data/lin1.beta.reintegrated.rds",     cluster = "monocle_clusters2", prefix = "L1_C"),
+  L2    = list(file = "data/lin2.beta.reintegrated.rds",              cluster = "monocle_clusters2", prefix = "L2_C"),
+  L3    = list(file = "data/lin3.beta.reintegrated.rds",     cluster = "monocle_clusters2", prefix = "L3_C")
 )
 
 ################################################################################
