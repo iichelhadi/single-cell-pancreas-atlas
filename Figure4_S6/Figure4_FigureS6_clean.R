@@ -1803,19 +1803,6 @@ for (f in ijk_files) {
   }
 }
 
-
-###############################################################################
-# Figure 4L
-# Pseudobulk DESeq2 volcano plot
-###############################################################################
-
-# readr::write_tsv(
-#  res_filt_2,
-#  file.path(
-#    source_dir,
-#    "Fig4L_pseudobulk_DE_original.tsv"
-#  )
-# )
 ###############################################################################
 # Figure 4L
 # Revised donor-paired pseudobulk source data (Fig4L_donor_paired_pseudobulk.tsv)

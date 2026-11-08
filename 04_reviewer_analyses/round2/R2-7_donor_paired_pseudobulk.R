@@ -11,7 +11,7 @@
 # Inputs:
 #   - lin2.beta.reintegrated.rds
 #   - R2-4_donor_ids.R (+ revision_out/GSE81608.csv, GSE153855.csv, Donor_Summary_217.xlsx)
-#   - Fig4L_pseudobulk_DE.tsv (original Figure 4L source data)
+#   - Fig4L_pseudobulk_DE_original.tsv (original Figure 4L results; Figure4_FigureS6_clean.R, archived section 8)
 ################################################################################
 
 suppressPackageStartupMessages({
