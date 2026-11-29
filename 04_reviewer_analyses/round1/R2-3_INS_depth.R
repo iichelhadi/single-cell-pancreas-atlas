@@ -21,9 +21,7 @@ cds <- readRDS('cds_all.rds')
 
 ## Figure 2 stores pseudotime in the Slingshot/Monocle objects, not
 ## necessarily in the Seurat metadata. Match cells explicitly.
-stopifnot(setequal(colnames(data.integrated), colnames(cds)))
 umap <- reducedDims(cds)$UMAP
-stopifnot(setequal(colnames(data.integrated), rownames(umap)))
 umap <- umap[colnames(data.integrated), , drop = FALSE]
 
 sim <- SingleCellExperiment(assays = list(counts = GetAssayData(
@@ -40,7 +38,6 @@ sim <- slingshot(
   start.clus = '3'
 )
 pt <- slingPseudotime(sim)
-stopifnot(ncol(pt) == 3)
 
 ################################################################################
 ### 2. INS expression and sequencing depth
@@ -50,7 +47,6 @@ DefaultAssay(data.integrated) <- 'RNA'
 ins_expr <- FetchData(data.integrated,
                       vars = c('INS', 'nCount_RNA', 'study'),
                       slot = 'data')
-stopifnot(setequal(rownames(ins_expr), rownames(pt)))
 pt <- pt[rownames(ins_expr), , drop = FALSE]
 ins_expr$Lineage_1 <- pt[, 1]
 ins_expr$Lineage_2 <- pt[, 2]

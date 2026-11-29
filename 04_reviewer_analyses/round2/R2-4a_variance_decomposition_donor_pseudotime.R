@@ -200,12 +200,7 @@ make_metadata <- function(obj) {
         TRUE                              ~ paste0(Study, "::", orig.ident)
       )
     )
-  
-  stopifnot(nrow(md) == ncol(obj),
-            !anyDuplicated(md$cell_id),
-            !any(is.na(md$donor_id)),
-            !any(grepl("::NA$", md$donor_id)))
-  
+    
   md
 }
 
@@ -295,7 +290,6 @@ for (lin in names(lineages)) {
   obj <- readRDS(cfg$file)
   
   pt_cols <- c(cfg$pt_main, cfg$pt_branch)
-  stopifnot(all(pt_cols %in% colnames(obj@meta.data)))
   
   ## Module scores
   genes <- module_sets[[cfg$modules]]

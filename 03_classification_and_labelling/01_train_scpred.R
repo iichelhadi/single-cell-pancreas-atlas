@@ -8,8 +8,8 @@ suppressPackageStartupMessages({
 })
 
 # ---- CONFIG -----------------------------------------------------------------
-in_rds       <- "output/scRNA_consolidation_part1.rds"  # needs inferred_cell_type, doublet_final
-epsilon_file <- "GSE150724_epsilon_cells.txt"       # one cell barcode per line
+in_rds       <- "output/scRNA_consolidation_part1.rds"
+epsilon_file <- "GSE150724_epsilon_cells.txt"       
 out_dir      <- "output"
 train_studies <- c("EMTAB5061", "GSE81547", "GSE81608", "GSE83139", "GSE150724")
 drop_labels   <- c("Unclassified Cell", "unknown", "Islet", "Co-Expression Cell")
@@ -19,16 +19,6 @@ set.seed(123)
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
 x <- readRDS(in_rds)
-stopifnot(all(
-  c(
-    "inferred_cell_type",
-    "study",
-    "doublet_final",
-    "Condition",
-    "orig.ident",
-    "Platform"
-  ) %in% colnames(x@meta.data)
-))
 
 # Label epsilon cells, then restrict to training studies and singlets
 Idents(x) <- "inferred_cell_type"

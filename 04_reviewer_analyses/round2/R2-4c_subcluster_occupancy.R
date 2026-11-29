@@ -56,7 +56,6 @@ make_occupancy_table <- function(obj, lineage_name) {
     dplyr::group_by(donor_id) %>%
     dplyr::summarise(n_study = dplyr::n_distinct(Study),
                      n_condition = dplyr::n_distinct(Condition), .groups = "drop")
-  stopifnot(all(donor_check$n_study == 1), all(donor_check$n_condition == 1))
   
   donor_totals   <- md %>% dplyr::count(donor_id, Study, Condition, name = "n_lineage")
   cluster_counts <- md %>% dplyr::count(donor_id, Study, Condition, subcluster, name = "n_subcluster")

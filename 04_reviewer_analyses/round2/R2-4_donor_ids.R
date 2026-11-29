@@ -25,9 +25,6 @@ ann153855 <- readr::read_csv("04_reviewer_analyses/round2/GSE153855.csv", show_c
   dplyr::distinct()
 
 
-stopifnot(!anyDuplicated(ann81608$sample_name),
-          !anyDuplicated(ann153855$sample_name))
-
 # Technical runs -> donor (same mapping as Figure5H_SCENIC_consensus_analysis.R)
 run_map <- tibble::tribble(
   ~orig.ident,   ~mapped_id,

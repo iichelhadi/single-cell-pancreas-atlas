@@ -21,7 +21,7 @@ n_harmony_dims <- 20
 resolutions    <- c(0.05, 0.1, 0.2)
 # -----------------------------------------------------------------------------
 
-reticulate::import("leidenalg")  # fails early if leidenalg is missing (needed for algorithm = 4)
+reticulate::import("leidenalg")
 set.seed(123)
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 

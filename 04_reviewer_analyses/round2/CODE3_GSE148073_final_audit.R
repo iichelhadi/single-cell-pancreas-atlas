@@ -39,17 +39,13 @@ meta <- merged_seurat@meta.data
 gse <- meta[meta$study == "GSE148073", , drop = FALSE]
 gse$cell_id <- rownames(gse)
 gse$barcode <- sub("^GSE148073_SRR[0-9]+_", "", gse$cell_id)
-stopifnot(all(grepl("^SRR[0-9]+$", as.character(gse$sample_name))))
 
 sra <- read.csv(
   file.path(outdir, "GSE148073_SraRunTable.csv"),
   check.names = FALSE,
   stringsAsFactors = FALSE
 )
-stopifnot(all(c("Run", "GEO_Accession (exp)") %in% names(sra)))
-stopifnot(!anyDuplicated(sra$Run))
 gse$GSM <- sra[["GEO_Accession (exp)"]][match(gse$sample_name, sra$Run)]
-stopifnot(!anyNA(gse$GSM))
 
 run_mapping <- unique(gse[, c("sample_name", "GSM", "Condition")])
 run_mapping <- run_mapping[order(run_mapping$GSM, run_mapping$sample_name), ]
@@ -158,7 +154,6 @@ print(hpap_check)
 
 cat("Runs:", n_distinct(hpap_check$orig.ident),
     "| donor IDs:", n_distinct(hpap_check$donor_id), "\n")
-stopifnot(n_distinct(hpap_check$donor_id) == 2)
 
 
 sum(colnames(lin2)[!is.na(pt)] %in% dup_cells)

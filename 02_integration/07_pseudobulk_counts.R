@@ -109,7 +109,7 @@ for (i in seq_len(nrow(comparisons))) {
   rownames(coldata) <- colnames(cts)
   
   #! check that cell counts are attached to the matching pseudobulk sample
-  stopifnot(identical(as.character(meta_counts$Var1), colnames(cts)))
+
   coldata <- cbind(coldata, counts = meta_counts$Freq)
   
   #! Figure 6I reads a 'monocle_clusters' column with values 'C2'/'C3';

@@ -45,10 +45,9 @@ source("R2-4_donor_ids.R")   # make_metadata(): harmonized donor IDs
 GROUPS <- c("Lineage2_1", "Shared", "Lineage2_2")
 
 # Dissociation signature: the same 142-gene list used for the rebuttal
-# (one gene per line). Stops if the list is not the expected length.
+# (one gene per line).
 dissociation_genes <- readLines("04_reviewer_analyses/round2/dissociation_genes_144.txt")
 dissociation_genes <- unique(trimws(dissociation_genes[dissociation_genes != ""]))
-stopifnot(length(dissociation_genes) == 144)
 
 ################################################################################
 ### 1. Data

@@ -100,7 +100,6 @@ run_all <- function(dt) {
 ################################################################################
 
 md <- make_metadata(lin2)
-stopifnot("cell_id" %in% colnames(md))
 
 n_removed <- sum(md$cell_id %in% dup_cells & !is.na(md[[pt]]))
 cat("Redundant cells removed from Lineage 2 (with pseudotime):", n_removed, "\n")

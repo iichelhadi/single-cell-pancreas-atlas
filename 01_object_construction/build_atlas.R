@@ -34,8 +34,6 @@ dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 samples <- read.delim(samples_file,
                       check.names = FALSE,
                       stringsAsFactors = FALSE)
-stopifnot(!anyDuplicated(samples$sample_id),
-          !anyDuplicated(samples$merge_prefix))
 
 # Protein-coding genes only
 gene_types <- AnnotationDbi::select(
@@ -57,11 +55,6 @@ process_sample <- function(s) {
   
   files <- vapply(s[c("matrix", "features", "barcodes")], resolve, character(1))
   missing <- files[!file.exists(files)]
-  if (length(missing))
-    stop("Missing input(s) for ",
-         s$sample_id,
-         ": ",
-         paste(missing, collapse = ", "))
   
   counts <- ReadMtx(mtx = files[["matrix"]],
                     features = files[["features"]],

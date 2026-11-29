@@ -3,7 +3,6 @@
 # and Slingshot trajectories (root = cluster 3). Produces beta.integrated.rds
 # (with Lineage_1-3 pseudotime in the metadata), cds_all.rds and the lineage subsets
 # Beta_T2D_lineage1/2/3.rds used by 02-04.
-# Original code; only file paths and the lines marked #! were changed.
 ################################################################################
 suppressPackageStartupMessages({
   library(Seurat)
@@ -34,12 +33,11 @@ palette <- c("#5A5156FF", "#E4E1E3FF", "#F6222EFF" ,
 ################################################################################
 
 ## Step 0: subset beta cells (ND and T2D) from the classified atlas
-## (this block was commented out in the original run; the output Beta_T2D_raw.rds is read below)
-data <- readRDS('scRNA_integrated_harmony_classified.rds')   #! confirm atlas file name used in the original run
+data <- readRDS('scRNA_integrated_harmony_classified.rds')
 dim(data)
 
 data <- subset(data, subset = Condition %in% c('ND', 'T2D'))
-Idents(data) <- 'assigned_label'  #! select the atlas cell-type annotation
+Idents(data) <- 'assigned_label'
 data <- subset(data, idents = 'Beta')
 dim(data)
 
@@ -57,7 +55,7 @@ dim(data)
 
 VlnPlot(data,features = c('nFeature_RNA','nCount_RNA','logCounts'))
 
-DefaultAssay(data) <- 'RNA'  #! SCTransform uses raw RNA measurements
+DefaultAssay(data) <- 'RNA'
 data.list <- SplitObject(data, split.by = "study")
 rm(data)
 gc()
@@ -111,13 +109,13 @@ ElbowPlot(data.integrated, ndims = 50, reduction = 'pca')
 
 data.integrated <- RunUMAP(
   data.integrated,
-  dims = 1:20,  # Adjust to the same number of dimensions used in Monocle3
+  dims = 1:20, 
   reduction = "pca",
   n.neighbors = 15L,  # Matching Monocle3's setting
   metric = "cosine",  # Matching Monocle3's setting
   min.dist = 0.3,  # Matching Monocle3's setting
-  seed.use = 42L,  # Set seed for reproducibility, can match Monocle3
-  umap.method = "umap-learn",  # (default for Seurat is 'uwot')
+  seed.use = 42L, 
+  umap.method = "umap-learn",
   verbose = TRUE
 )
 
@@ -631,7 +629,7 @@ N2_3 <- plot_cells(
 
 M2 + N2_1 + N2_2 + N2_3
 
-saveRDS(cds, 'cds_all.rds')   #! added: cds_all.rds is read by Figure2_clean.R and R1-6 but was not saved here
+saveRDS(cds, 'cds_all.rds')
 # saveRDS(sim , 'slingshot_sim_all.rds')
 
 #00C094#######################################################################################

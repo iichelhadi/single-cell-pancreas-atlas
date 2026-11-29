@@ -3,11 +3,10 @@
 # clustering (no trajectory inference; the Slingshot block is retained commented
 # out as in the original). Produces alpha.integrated.rds and cds_alpha.rds,
 # read by Figure2_S3/FigureS3_clean.R.
-# Original code; only file paths and the lines marked #! were changed.
 ################################################################################
 suppressPackageStartupMessages({
   library(Seurat)
-  library(tidyverse)  #! restored: %>%, mutate_if, group_by, left_join, drop_na and ggplot are used below
+  library(tidyverse)
   library(patchwork)
   library(reticulate)
   library(monocle3)
@@ -34,12 +33,11 @@ resolution = 0.00001
 ################################################################################
 
 ## Step 0: subset alpha cells (ND and T2D) from the classified atlas
-## (this block was commented out in the original run; the output Alpha_T2D_raw.rds is read below)
 data <- readRDS('scRNA_integrated_harmony_classified.rds')
 dim(data)
 
 data <- subset(data, subset = Condition %in% c('ND', 'T2D'))
-Idents(data) <- 'assigned_label'  #! select the atlas cell-type annotation
+Idents(data) <- 'assigned_label'
 data <- subset(data, idents = 'Alpha')
 dim(data)
 
@@ -60,7 +58,7 @@ dim(data)
 
 # VlnPlot(data,features = c('nCount_RNA','nFeature_RNA','logCounts') )
 
-DefaultAssay(data) <- 'RNA'  #! SCTransform uses raw RNA measurements (input has 18,829 genes = RNA assay)
+DefaultAssay(data) <- 'RNA' 
 data.list <- SplitObject(data, split.by = "study")
 rm(data)
 gc()
@@ -188,7 +186,7 @@ colData(cds)$Hba1c_class2 <- df$Hba1c_class2
 
 rownames(df) <- rownames(data.integrated@meta.data)
 
-saveRDS(cds, 'cds_alpha.rds')   #! added: cds_alpha.rds is read by FigureS3_clean.R but was not saved here
+saveRDS(cds, 'cds_alpha.rds') 
 
 ###### adding HbA1cmeta data to seurat object ######
 data.integrated@meta.data <- df

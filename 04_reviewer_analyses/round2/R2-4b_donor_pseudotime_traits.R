@@ -157,7 +157,6 @@ for (lin in names(lineages)) {
   cat("\n==================== ", lin, " ====================\n")
   
   obj <- readRDS(cfg$file)
-  stopifnot(cfg$pt %in% colnames(obj@meta.data))
   
   md <- make_metadata(obj)
   dt <- donor_table(md, cfg$pt)

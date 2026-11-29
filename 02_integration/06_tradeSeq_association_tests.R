@@ -5,10 +5,6 @@
 #   20250303_lineage1_1_association_test.R, 20250303_lineage1_2_association_test.R,
 #   lineage2_1_association_test.R, lineage2_2_association_test.R,
 #   lineage3_association_test.R
-# Only the steps that produce saved outputs are kept. Heatmaps, GSEA, volcano
-# and gene plots are in the Figure 3, 4 and 6 scripts.
-#
-# Run after 01-04, from the same working directory (independent of 05).
 #
 # Inputs:
 #   slingshot_sim_lin1.rds, slingshot_sim_lin2.rds, slingshot_sim_lin3.rds

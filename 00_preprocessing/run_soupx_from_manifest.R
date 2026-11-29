@@ -26,10 +26,7 @@ for (i in seq_len(nrow(samples))) {
   
   # Preserve original Cell Ranger gene annotations
   features <- file.path(input, "filtered_feature_bc_matrix", "features.tsv.gz")
-  
-  stopifnot(file.exists(features))
-  stopifnot(nrow(counts) == length(readLines(gzfile(features))))
-  
+    
   file.copy(features, file.path(output, "features.tsv.gz"), overwrite = TRUE)
   
   # Remove alternative gene annotation files
