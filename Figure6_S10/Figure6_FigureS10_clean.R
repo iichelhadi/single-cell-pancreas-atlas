@@ -310,6 +310,7 @@ S10E <- ggplot(
     linetype = "dashed"
   ) +
   ggpubr::theme_pubr(legend = "none") +
+  scale_fill_manual(values = c('1'='#F8766D','2'='#C49A00','3'='#53B400')) +
   labs(
     x = "Cluster",
     y = "Donor HbA1c (%)"
